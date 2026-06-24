@@ -1,4 +1,29 @@
-assets/
+# Python/Desktop
 __pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
 .env
-profiles/
+desktop/src/cache/
+desktop/src/downloads/
+desktop/src/profiles/
+
+# React Native / Expo (Mobile)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/npm-debug.*
+mobile/yarn-error.log
+mobile/yarn-debug.log
+mobile/android/
+mobile/ios/
+
+# OS/IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo

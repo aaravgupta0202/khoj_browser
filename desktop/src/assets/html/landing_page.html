@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>New Tab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --acc:#7c6af7;--acc2:#a78bfa;
+  --glass:rgba(255,255,255,.045);
+  --glass2:rgba(255,255,255,.08);
+  --brd:rgba(255,255,255,.08);
+  --txt:#e2e2ef;--mut:rgba(220,220,255,.38);
+}
+html,body{width:100%;min-height:100vh}
+body{
+  font-family:'DM Sans',system-ui,sans-serif;
+  background:linear-gradient(135deg,#0b0b16 0%,#110a24 55%,#091414 100%);
+  background-attachment:fixed;
+  color:var(--txt);overflow-x:hidden;
+}
+body.has-img{background-image:var(--bg-img);background-size:cover;background-position:center;background-attachment:fixed;}
+body.has-img::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.5);pointer-events:none;z-index:0}
+
+/* orbs */
+.bg-fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(120px);animation:orb 22s ease-in-out infinite}
+.o1{width:600px;height:600px;background:var(--acc);opacity:.1;top:-200px;left:-160px}
+.o2{width:400px;height:400px;background:#0f766e;opacity:.07;top:52%;right:-100px;animation-delay:-9s}
+.o3{width:480px;height:480px;background:#312e81;opacity:.08;bottom:-100px;left:36%;animation-delay:-16s}
+@keyframes orb{0%,100%{transform:translate(0,0)}33%{transform:translate(30px,-24px)}66%{transform:translate(-20px,30px)}}
+
+/* layout */
+.page{max-width:940px;margin:0 auto;padding:52px 28px 160px;position:relative;z-index:1}
+
+/* top row */
+.top-row{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:start;margin-bottom:48px}
+
+/* clock */
+.t-clock{font-family:'Fraunces',serif;font-size:5.4rem;line-height:1;font-weight:300;letter-spacing:-3px;background:linear-gradient(140deg,#fff 20%,var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.t-date{color:var(--mut);font-size:.82rem;margin-top:8px}
+.g-col{text-align:right}
+.g-sub{font-size:.67rem;color:var(--mut);text-transform:uppercase;letter-spacing:2.5px}
+.g-name{font-family:'Fraunces',serif;font-style:italic;font-size:1.9rem;font-weight:300;background:linear-gradient(90deg,var(--acc2),#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:4px}
+
+/* weather */
+.wcard{background:var(--glass);border:1px solid var(--brd);border-radius:22px;padding:20px 22px;text-align:center;min-width:175px;-webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px);transition:border-color .2s}
+.wcard:hover{border-color:rgba(124,106,247,.3)}
+.w-em{font-size:2.4rem;display:block;margin-bottom:6px}
+.w-tmp{font-family:'Fraunces',serif;font-size:2.6rem;font-weight:300;color:#fff}
+.w-dsc{font-size:.72rem;color:var(--mut);margin-top:3px;text-transform:capitalize}
+.w-cty{font-size:.69rem;color:var(--acc2);margin-top:5px}
+.w-row{display:flex;gap:12px;justify-content:center;margin-top:9px;font-size:.69rem;color:var(--mut)}
+.w-spi{display:inline-block;width:22px;height:22px;border:2px solid rgba(124,106,247,.15);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;margin:12px auto;display:block}
+
+/* search */
+.srch-wrap{position:relative;margin-bottom:12px}
+.srch-ico{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:15px;height:15px;opacity:.28;pointer-events:none}
+.srch-input{
+  width:100%;background:rgba(255,255,255,.06);
+  border:1.5px solid rgba(255,255,255,.09);border-radius:20px;
+  padding:16px 58px 16px 50px;color:var(--txt);
+  font-family:'DM Sans',sans-serif;font-size:.96rem;outline:none;
+  transition:border-color .2s,background .2s,box-shadow .2s;
+  -webkit-backdrop-filter: blur(20px)
+}
+.srch-input::placeholder{color:rgba(200,200,255,.22)}
+.srch-input:focus{border-color:var(--acc); backdrop-filter: blur(20px)
+}
+.srch-input::placeholder{color:rgba(200,200,255,.22)}
+.srch-input:focus{border-color:var(--acc);background:rgba(124,106,247,.07);box-shadow:0 0 0 3px rgba(124,106,247,.15)}
+.srch-go{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  width:40px;height:40px;border-radius:14px;background:var(--acc);
+  border:none;color:#fff;font-size:1.1rem;cursor:pointer;
+  transition:all .15s;display:flex;align-items:center;justify-content:center
+}
+.srch-go:hover{background:var(--acc2);transform:translateY(-50%) scale(1.06)}
+
+/* engine pills */
+.eng-row{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-bottom:40px}
+.ep{background:var(--glass);border:1px solid var(--brd);border-radius:20px;padding:4px 15px;font-size:.73rem;color:var(--mut);cursor:pointer;transition:all .15s;user-select:none}
+.ep:hover{background:rgba(124,106,247,.13);border-color:rgba(124,106,247,.4);color:var(--acc2)}
+.ep.on{background:rgba(124,106,247,.2);border-color:var(--acc);color:var(--acc2)}
+
+/* sections */
+.sec{margin-bottom:34px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.sl{font-size:.63rem;text-transform:uppercase;letter-spacing:3px;color:var(--mut);font-weight:600}
+.sb{background:none;border:none;font-size:.75rem;color:var(--acc2);cursor:pointer;font-family:inherit;transition:opacity .15s}
+.sb:hover{opacity:.65}
+
+/* quick links */
+.ql-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.qlink{background:var(--glass);border:1px solid var(--brd);border-radius:16px;padding:16px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-decoration:none;color:var(--txt);transition:all .18s;-webkit-backdrop-filter: blur(20px)}
+.qlink:hover{background:var(--glass2); backdrop-filter: blur(20px)}
+.qlink:hover{background:var(--glass2);border-color:rgba(124,106,247,.35);transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.ql-ico{width:36px;height:36px;background:rgba(255,255,255,.07);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.ql-lbl{font-size:.69rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* bookmarks */
+.bm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:10px}
+.bm-card{background:var(--glass);border:1px solid var(--brd);border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none;color:var(--txt);transition:all .18s;min-width:0;-webkit-backdrop-filter: blur(20px)}
+.bm-card:hover{background:var(--glass2); backdrop-filter: blur(20px)}
+.bm-card:hover{background:var(--glass2);border-color:rgba(124,106,247,.3);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.bm-fav{width:28px;height:28px;flex-shrink:0;border-radius:8px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:13px;overflow:hidden}
+.bm-fav img{width:18px;height:18px;object-fit:contain}
+.bm-name{font-size:.8rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{grid-column:1/-1;text-align:center;padding:36px;color:var(--mut);font-size:.84rem}
+.empty-ico{font-size:2rem;display:block;margin-bottom:10px;opacity:.35}
+
+/* news */
+.news-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nc{background:var(--glass);border:1px solid var(--brd);border-radius:18px;padding:16px;cursor:pointer;text-decoration:none;color:var(--txt);transition:all .18s;display:flex;flex-direction:column;gap:9px;min-height:118px;-webkit-backdrop-filter: blur(20px)}
+.nc:hover{background:var(--glass2); backdrop-filter: blur(20px)}
+.nc:hover{background:var(--glass2);border-color:rgba(124,106,247,.3);transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.25)}
+.n-src{font-size:.62rem;text-transform:uppercase;letter-spacing:1.8px;color:var(--acc2)}
+.n-ttl{font-size:.82rem;line-height:1.46;color:#e0e0f8;flex:1}
+.n-time{font-size:.66rem;color:var(--mut)}
+
+/* FAB */
+.fab{
+  position:fixed;bottom:30px;right:30px;width:50px;height:50px;border-radius:50%;
+  background:var(--glass2);border:1px solid rgba(255,255,255,.15);
+  color:var(--acc2);font-size:1.3rem;cursor:pointer;z-index:90;
+  box-shadow:0 4px 20px rgba(0,0,0,.4);
+  transition:all .22s cubic-bezier(.34,1.56,.64,1);
+  display:flex;align-items:center;justify-content:center;
+  -webkit-backdrop-filter: blur(20px)
+}
+.fab:hover{background:var(--acc); backdrop-filter: blur(20px)
+}
+.fab:hover{background:var(--acc);border-color:transparent;color:#fff;transform:scale(1.1) rotate(20deg);box-shadow:0 8px 32px rgba(124,106,247,.5)}
+
+/* Overlay */
+.drw-ov{position:fixed;inset:0;background:rgba(0,0,0,.6);-webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s}
+.drw-ov.open{opacity:1;pointer-events:all}
+
+/* Drawer */
+.drw{
+  position:fixed;right:0;top:0;bottom:0;width:360px;
+  background:rgba(9,9,20,.97);border-left:1px solid rgba(255,255,255,.08);
+  -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px);z-index:201;
+  transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;overflow:hidden
+}
+.drw.open{transform:translateX(0)}
+.drw-hd{padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.drw-title{font-size:1.05rem;font-weight:700;color:#eee;letter-spacing:-.2px}
+.drw-cls{background:rgba(255,255,255,.07);border:none;color:var(--mut);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.drw-cls:hover{background:rgba(255,255,255,.14);color:#eee}
+.drw-bd{padding:18px 20px 28px;overflow-y:auto;flex:1}
+.drw-bd::-webkit-scrollbar{width:4px}
+.drw-bd::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+
+/* Drawer sections */
+.ds{margin-bottom:24px}
+.ds-t{font-size:.62rem;text-transform:uppercase;letter-spacing:2.5px;color:var(--mut);font-weight:700;margin-bottom:12px}
+.ds-sep{height:1px;background:rgba(255,255,255,.06);margin:20px 0}
+
+/* Glass inputs */
+.dr-inp{
+  width:100%;background:rgba(255,255,255,.07);
+  border:1.5px solid rgba(255,255,255,.1);border-radius:12px;
+  color:#eee;padding:10px 14px;font-size:.85rem;
+  font-family:inherit;outline:none;margin-bottom:8px;
+  transition:border-color .2s,background .2s
+}
+.dr-inp:focus{border-color:rgba(124,106,247,.75);background:rgba(124,106,247,.08)}
+.dr-inp::placeholder{color:rgba(200,200,255,.28)}
+
+.dr-btn{
+  width:100%;padding:10px;background:var(--acc);color:#fff;border:none;
+  border-radius:12px;font-size:.86rem;font-weight:600;cursor:pointer;
+  transition:background .15s;font-family:inherit
+}
+.dr-btn:hover{background:var(--acc2)}
+
+/* Toggles */
+.tog-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.tog-row:last-child{border-bottom:none}
+.tog-lbl{font-size:.84rem;color:#ccc}
+.tog{width:42px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.tog.on{background:var(--acc)}
+.tog::after{content:'';position:absolute;width:18px;height:18px;border-radius:9px;background:#fff;top:3px;left:3px;transition:left .2s}
+.tog.on::after{left:21px}
+
+/* Color swatches + picker */
+.sw-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dot{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:all .15s;flex-shrink:0}
+.dot:hover,.dot.on{border-color:#fff;transform:scale(1.18)}
+.cpk-row{display:flex;align-items:center;gap:10px}
+.cpk{width:44px;height:44px;border:none;border-radius:12px;cursor:pointer;padding:2px;background:rgba(255,255,255,.07);flex-shrink:0;overflow:hidden}
+.cpk-val{flex:1;margin:0}
+
+/* Gradient grid */
+.grd-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.grd-o{height:48px;border-radius:14px;cursor:pointer;border:2.5px solid transparent;transition:all .16s}
+.grd-o:hover,.grd-o.on{border-color:var(--acc);transform:scale(1.04)}
+
+/* BG image upload */
+.bg-up{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;background:rgba(255,255,255,.05);border:1.5px dashed rgba(255,255,255,.15);border-radius:12px;color:#777;font-size:.82rem;cursor:pointer;margin-bottom:8px;transition:all .15s;font-family:inherit;width:100%}
+.bg-up:hover{background:rgba(255,255,255,.09);border-color:rgba(124,106,247,.5);color:#ccc}
+.bg-thumb-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#bgThumb{width:56px;height:38px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.1);display:none}
+.bg-rem{background:rgba(200,50,50,.15);color:#ff9999;border:1px solid rgba(200,50,50,.2);border-radius:8px;padding:5px 12px;font-size:.78rem;cursor:pointer;font-family:inherit;display:none;transition:all .15s}
+.bg-rem:hover{background:rgba(200,50,50,.3)}
+
+/* Engine pills in drawer */
+.eng-row2{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Spinner */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-sm{display:inline-block;width:15px;height:15px;border:2px solid rgba(124,106,247,.15);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:5px}
+</style>
+</head>
+<body>
+
+<div class="bg-fx"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+
+<div class="page">
+
+  <!-- Top row: clock | weather | greeting -->
+  <div class="top-row">
+    <div>
+      <div class="t-clock" id="clk">00:00</div>
+      <div class="t-date" id="dt"></div>
+    </div>
+    <div class="wcard" id="wCard"><div class="w-spi"></div></div>
+    <div class="g-col">
+      <div class="g-sub" id="greetSub">Good evening</div>
+      <div class="g-name" id="greetName">Khoj Browser</div>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="srch-wrap">
+    <svg class="srch-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input class="srch-input" id="q" placeholder="Search the web or enter a URL…" autocomplete="off" spellcheck="false">
+    <button class="srch-go" onclick="doSearch()">→</button>
+  </div>
+  <div class="eng-row" id="engRow"></div>
+
+  <!-- Quick links -->
+  <div class="sec" id="secQL">
+    <div class="sh"><span class="sl">Quick Access</span></div>
+    <div class="ql-grid" id="qlGrid"></div>
+  </div>
+
+  <!-- Bookmarks -->
+  <div class="sec" id="secBM">
+    <div class="sh">
+      <span class="sl">Bookmarks</span>
+      <button class="sb" onclick="khojAct('bookmarks')">Manage →</button>
+    </div>
+    <div class="bm-grid" id="bmGrid">
+      <div class="empty"><span class="empty-ico">🔖</span>No bookmarks yet — press Ctrl+D on any page</div>
+    </div>
+  </div>
+
+  <!-- News -->
+  <div class="sec" id="secNews" style="display:none">
+    <div class="sh">
+      <span class="sl">Top Headlines</span>
+      <span class="sl" id="newsCat" style="color:var(--acc2);text-transform:capitalize;letter-spacing:normal;font-size:.75rem"></span>
+    </div>
+    <div class="news-grid" id="newsGrid"><div style="color:var(--mut);padding:16px;font-size:.82rem"><span class="spin-sm"></span>Loading…</div></div>
+  </div>
+
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openDrw()" title="Customize">✦</button>
+
+<!-- Overlay -->
+<div class="drw-ov" id="ovl" onclick="closeDrw()"></div>
+
+<!-- Customize Drawer -->
+<div class="drw" id="drw">
+  <div class="drw-hd">
+    <span class="drw-title">Customize</span>
+    <button class="drw-cls" onclick="closeDrw()">✕</button>
+  </div>
+  <div class="drw-bd">
+
+    <!-- Sections -->
+    <div class="ds">
+      <div class="ds-t">Sections</div>
+      <div class="tog-row"><span class="tog-lbl">Weather</span><button class="tog" id="tW" onclick="togSec('show_weather','tW')"></button></div>
+      <div class="tog-row"><span class="tog-lbl">Quick Links</span><button class="tog" id="tQ" onclick="togSec('show_quick_links','tQ')"></button></div>
+      <div class="tog-row"><span class="tog-lbl">Bookmarks</span><button class="tog" id="tB" onclick="togSec('show_bookmarks','tB')"></button></div>
+      <div class="tog-row"><span class="tog-lbl">News</span><button class="tog" id="tN" onclick="togSec('show_news','tN')"></button></div>
+    </div>
+
+    <div class="ds-sep"></div>
+
+    <!-- Greeting -->
+    <div class="ds">
+      <div class="ds-t">Greeting Name</div>
+      <input class="dr-inp" id="greetIn" placeholder="e.g. Aarav">
+      <button class="dr-btn" onclick="saveGreet()">Save Name</button>
+    </div>
+
+    <div class="ds-sep"></div>
+
+    <!-- Accent color -->
+    <div class="ds">
+      <div class="ds-t">Accent Color</div>
+      <div class="sw-row" id="dotRow"></div>
+      <div class="cpk-row">
+        <input type="color" class="cpk" id="colorPicker">
+        <input class="dr-inp cpk-val" id="colorHex" placeholder="#7c6af7" maxlength="9">
+      </div>
+    </div>
+
+    <div class="ds-sep"></div>
+
+    <!-- Background -->
+    <div class="ds">
+      <div class="ds-t">Background</div>
+      <div class="grd-g" id="gradGrid"></div>
+
+      <!-- Solid color -->
+      <div class="cpk-row" style="margin-bottom:10px">
+        <input type="color" class="cpk" id="bgSolid">
+        <div style="flex:1">
+          <div style="font-size:.78rem;color:#bbb;margin-bottom:2px">Solid color</div>
+          <div style="font-size:.68rem;color:#444">Pick any solid background</div>
+        </div>
+        <button class="dr-btn" onclick="applyBgSolid()" style="width:auto;padding:9px 14px;margin:0;border-radius:10px">Set</button>
+      </div>
+
+      <!-- Image upload -->
+      <button class="bg-up" onclick="khojAct('upload_bg')">⬆ &nbsp;Upload background image</button>
+      <div class="bg-thumb-row">
+        <img id="bgThumb" src="" alt="bg preview">
+        <button id="bgRem" class="bg-rem" onclick="removeBgImg()">✕ Remove image</button>
+      </div>
+    </div>
+
+    <div class="ds-sep"></div>
+
+    <!-- Search engine -->
+    <div class="ds">
+      <div class="ds-t">Search Engine</div>
+      <div class="eng-row2" id="engRow2"></div>
+    </div>
+
+    <div style="font-size:.68rem;color:var(--mut);text-align:center;padding-top:14px;line-height:1.8">
+      Changes apply instantly & persist ✦
+    </div>
+
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ── Data injected by Python ────────────────────────────────────────────────────
+const D    = window.ARC_DATA || {};
+const HOME = D.home     || {};
+const BMS  = D.bookmarks || [];
+const NEWS = D.news      || [];
+const W    = D.weather   || {};
+
+// ── Bridge helpers (set up after qwebchannel initialises) ─────────────────────
+// window.khojNav, window.khojSearch, window.khojSave, window.khojAct
+// are injected by landing_page.py via qwebchannel.js
+
+// ── Apply initial styles ──────────────────────────────────────────────────────
+function applyAccent(c) {
+  document.documentElement.style.setProperty('--acc', c);
+  // naive lighten
+  try {
+    let r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+    r=Math.min(255,r+32);g=Math.min(255,g+32);b=Math.min(255,b+32);
+    document.documentElement.style.setProperty('--acc2','#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join(''));
+  } catch(e){}
+  document.querySelector('.o1').style.background = c;
+}
+
+(function boot() {
+  const acc = HOME.accent || '#7c6af7';
+  applyAccent(acc);
+
+  if (HOME.bg_img && HOME.bg_img.length > 10) {
+    document.body.style.setProperty('--bg-img', `url('${HOME.bg_img}')`);
+    document.body.classList.add('has-img');
+  } else if (HOME.bg_gradient) {
+    document.body.style.background = 'linear-gradient(' + HOME.bg_gradient + ')';
+    document.body.style.backgroundAttachment = 'fixed';
+  }
+
+  if (HOME.greeting_name) document.getElementById('greetName').textContent = HOME.greeting_name;
+  applySections();
+})();
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function tick() {
+  const n = new Date();
+  document.getElementById('clk').textContent = pad(n.getHours())+':'+pad(n.getMinutes());
+  document.getElementById('dt').textContent  = DAYS[n.getDay()]+', '+MONS[n.getMonth()]+' '+n.getDate();
+  const hr = n.getHours();
+  document.getElementById('greetSub').textContent =
+    hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':hr<21?'Good evening':'Good night';
+}
+function pad(n){return String(n).padStart(2,'0')}
+tick(); setInterval(tick, 1000);
+
+// ── Search ────────────────────────────────────────────────────────────────────
+const ENGINES = {
+  google:    ['Google',    'https://www.google.com/search?q='],
+  bing:      ['Bing',      'https://www.bing.com/search?q='],
+  duckduckgo:['DuckDuckGo','https://duckduckgo.com/?q='],
+  brave:     ['Brave',     'https://search.brave.com/search?q='],
+  ecosia:    ['Ecosia',    'https://www.ecosia.org/search?q='],
+};
+let curEng = HOME.search_engine || 'google';
+
+const er = document.getElementById('engRow');
+for (const [k,[name]] of Object.entries(ENGINES)) {
+  const p = document.createElement('div');
+  p.className = 'ep' + (k===curEng?' on':'');
+  p.textContent = name;
+  p.onclick = () => {
+    curEng = k;
+    er.querySelectorAll('.ep').forEach(x=>x.classList.remove('on')); p.classList.add('on');
+    khojSave('browser','search_engine',k);
+  };
+  er.appendChild(p);
+}
+
+function doSearch() {
+  const raw = document.getElementById('q').value.trim(); if (!raw) return;
+  if (/^https?:\/\//i.test(raw)) { khojNav(raw); return; }
+  if (/^[a-zA-Z0-9][\w.-]*\.[a-zA-Z]{2,}(\/\S*)?$/.test(raw) && !raw.includes(' ')) { khojNav('https://'+raw); return; }
+  khojSearch(raw);
+}
+document.getElementById('q').addEventListener('keydown', e => { if (e.key==='Enter') doSearch(); });
+
+// ── Sections ──────────────────────────────────────────────────────────────────
+function applySections() {
+  const s = (id,key) => { const el=document.getElementById(id); if(el) el.style.display=HOME[key]!==false?'':'none'; };
+  s('secQL','show_quick_links');
+  s('secBM','show_bookmarks');
+  const wc = document.getElementById('wCard');
+  if (wc) { const row = wc.closest('.top-row'); if(row) row.style.visibility=HOME.show_weather!==false?'':'hidden'; }
+  renderNews();
+}
+
+// ── Quick links ───────────────────────────────────────────────────────────────
+(function() {
+  const g = document.getElementById('qlGrid');
+  const links = HOME.quick_links || [];
+  g.innerHTML = links.map(l => {
+    let dom=''; try { dom=new URL(l.url).hostname; } catch(e){}
+    const fav = dom ? `https://www.google.com/s2/favicons?domain=${dom}&sz=64` : '';
+    return `<a class="qlink" onclick="khojNav('${esc(l.url)}')">
+      <span class="ql-ico" style="background:transparent">${fav?`<img src="${fav}" style="width:32px;height:32px;border-radius:8px">`:l.icon||'🔗'}</span>
+      <span class="ql-lbl">${esc(l.label)}</span></a>`;
+  }).join('');
+})();
+
+// ── Bookmarks ─────────────────────────────────────────────────────────────────
+(function() {
+  const g = document.getElementById('bmGrid');
+  if (!BMS.length) { g.innerHTML='<div class="empty"><span class="empty-ico">🔖</span>No bookmarks yet — press Ctrl+D on any page</div>'; return; }
+  g.innerHTML = BMS.map(b => {
+    let dom=''; try { dom=new URL(b.url).hostname; } catch(e){}
+    const fav = dom ? `https://www.google.com/s2/favicons?domain=${dom}&sz=32` : '';
+    const title = b.title.length>26 ? b.title.slice(0,25)+'…' : b.title;
+    return `<a class="bm-card" onclick="khojNav('${esc(b.url)}')">
+      <div class="bm-fav">${fav?`<img src="${fav}" onerror="this.parentNode.innerHTML='🌐'" loading="lazy">`:'🌐'}</div>
+      <div class="bm-name">${esc(title)}</div></a>`;
+  }).join('');
+})();
+
+// ── Weather ───────────────────────────────────────────────────────────────────
+async function loadWeather() {
+  const card = document.getElementById('wCard');
+  if (!W.enabled || !W.api_key || !W.city || HOME.show_weather===false) {
+    card.innerHTML = `<div style="color:var(--mut);font-size:.74rem;text-align:center;line-height:1.8">Configure weather<br><span style="font-size:.65rem;opacity:.6">${W.city||'Set city in Settings'}</span></div>`;
+    return;
+  }
+  const sym = W.units==='metric' ? '°C' : '°F';
+  try {
+    const r = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(W.city)}&appid=${W.api_key}&units=${W.units}`);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    const id = d.weather[0].id;
+    const em = id>=200&&id<300?'⛈':id>=300&&id<400?'🌦':id>=500&&id<600?'🌧':id>=600&&id<700?'❄':id>=700&&id<800?'🌫':id===800?'☀':id<=802?'⛅':'☁';
+    card.innerHTML = `<span class="w-em">${em}</span>
+      <div class="w-tmp">${Math.round(d.main.temp)}${sym}</div>
+      <div class="w-dsc">${d.weather[0].description}</div>
+      <div class="w-cty">${d.name}, ${d.sys.country}</div>
+      <div class="w-row"><span>💧 ${d.main.humidity}%</span><span>💨 ${Math.round(d.wind.speed)} ${W.units==='metric'?'m/s':'mph'}</span></div>`;
+  } catch(e) {
+    card.innerHTML = `<div style="color:var(--mut);font-size:.74rem;text-align:center">Weather unavailable<br><span style="font-size:.65rem;opacity:.7">${W.city}</span></div>`;
+  }
+}
+loadWeather();
+
+// ── News ──────────────────────────────────────────────────────────────────────
+function renderNews() {
+  const sec  = document.getElementById('secNews');
+  const arts = Array.isArray(NEWS) ? NEWS : [];
+  if (!HOME.show_news || !arts.length) { sec.style.display='none'; return; }
+  sec.style.display = '';
+  document.getElementById('newsCat').textContent = HOME.news_category || '';
+  document.getElementById('newsGrid').innerHTML = arts.map(a => {
+    const title = a.title && a.title.length>90 ? a.title.slice(0,89)+'…' : a.title||'';
+    return `<a class="nc" onclick="khojNav('${esc(a.url||'')}')">
+      <div class="n-src">${esc(a.source||'')}</div>
+      <div class="n-ttl">${esc(title)}</div>
+      <div class="n-time">${ago(a.published||'')}</div></a>`;
+  }).join('');
+}
+renderNews();
+
+// ── Customize Drawer ──────────────────────────────────────────────────────────
+const ACCENTS = ['#7c6af7','#e879f9','#f97316','#10b981','#3b82f6','#ef4444','#f59e0b','#06b6d4','#ec4899','#84cc16'];
+const GRADS = [
+  {l:'Dark Purple', v:'135deg,#0b0b16 0%,#110a24 55%,#091414 100%'},
+  {l:'Midnight',    v:'180deg,#020209 0%,#0c0c20 100%'},
+  {l:'Deep Ocean',  v:'135deg,#020f1e 0%,#041430 55%,#020a18 100%'},
+  {l:'Forest',      v:'135deg,#020d0a 0%,#04180f 55%,#071208 100%'},
+  {l:'Rose Night',  v:'135deg,#160a10 0%,#220a18 55%,#0e0610 100%'},
+  {l:'Coal',        v:'180deg,#050505 0%,#111 100%'},
+  {l:'Warm Dark',   v:'135deg,#0f0a08 0%,#1a1008 60%,#100f08 100%'},
+  {l:'Indigo',      v:'135deg,#06051a 0%,#0e0b2e 55%,#050518 100%'},
+  {l:'Slate',       v:'135deg,#0a0a12 0%,#141422 60%,#0a0c18 100%'},
+];
+
+// Build color dots
+const dotRow = document.getElementById('dotRow');
+ACCENTS.forEach(c => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (c===HOME.accent?' on':'');
+  d.style.background = c; d.title = c;
+  d.onclick = () => {
+    applyAccent(c);
+    dotRow.querySelectorAll('.dot').forEach(x=>x.classList.remove('on')); d.classList.add('on');
+    document.getElementById('colorPicker').value = c;
+    document.getElementById('colorHex').value = c;
+    khojSave('appearance','accent',c);
+  };
+  dotRow.appendChild(d);
+});
+
+// Custom color picker
+const cpk = document.getElementById('colorPicker');
+const hex  = document.getElementById('colorHex');
+cpk.value = HOME.accent || '#7c6af7';
+hex.value = HOME.accent || '#7c6af7';
+cpk.oninput = e => {
+  applyAccent(e.target.value);
+  hex.value = e.target.value;
+  dotRow.querySelectorAll('.dot').forEach(x=>x.classList.remove('on'));
+  khojSave('appearance','accent',e.target.value);
+};
+hex.oninput = e => {
+  const v = e.target.value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+    applyAccent(v); cpk.value = v;
+    dotRow.querySelectorAll('.dot').forEach(x=>x.classList.remove('on'));
+    khojSave('appearance','accent',v);
+  }
+};
+
+// Build gradient grid
+const gg = document.getElementById('gradGrid');
+GRADS.forEach(g => {
+  const el = document.createElement('div');
+  el.className = 'grd-o' + (HOME.bg_gradient===g.v?' on':'');
+  el.style.background = `linear-gradient(${g.v})`; el.title = g.l;
+  el.onclick = () => {
+    removeBgImgSilent();
+    document.body.style.background = `linear-gradient(${g.v})`;
+    document.body.style.backgroundAttachment = 'fixed';
+    document.body.classList.remove('has-img');
+    gg.querySelectorAll('.grd-o').forEach(x=>x.classList.remove('on')); el.classList.add('on');
+    HOME.bg_gradient = g.v;
+    khojSave('home','bg_gradient',g.v);
+    khojSave('home','bg_img','');
+  };
+  gg.appendChild(el);
+});
+
+// Bg solid color
+document.getElementById('bgSolid').oninput = e => { /* preview only */ };
+function applyBgSolid() {
+  const c = document.getElementById('bgSolid').value;
+  removeBgImgSilent();
+  document.body.style.background = c;
+  document.body.classList.remove('has-img');
+  gg.querySelectorAll('.grd-o').forEach(x=>x.classList.remove('on'));
+  khojSave('home','bg_gradient',c);
+  khojSave('home','bg_img','');
+}
+
+// Bg image upload
+function loadBgFile(dataUrl) {
+  if (!dataUrl) return;
+  document.body.style.setProperty('--bg-img', `url('${dataUrl}')`);
+  document.body.classList.add('has-img');
+  gg.querySelectorAll('.grd-o').forEach(x=>x.classList.remove('on'));
+  showBgThumb(dataUrl);
+  khojSave('home','bg_img',dataUrl);
+  khojSave('home','bg_gradient','');
+  HOME.bg_img = dataUrl;
+}
+window.loadBgFile = loadBgFile; // Expose for python bridge
+function showBgThumb(src) {
+  const t = document.getElementById('bgThumb');
+  t.src = src; t.style.display = 'block';
+  document.getElementById('bgRem').style.display = 'block';
+}
+function removeBgImg() {
+  removeBgImgSilent();
+  khojSave('home','bg_img','');
+  HOME.bg_img = '';
+  // Restore gradient
+  if (HOME.bg_gradient) {
+    document.body.style.background = `linear-gradient(${HOME.bg_gradient})`;
+    document.body.style.backgroundAttachment = 'fixed';
+  }
+}
+function removeBgImgSilent() {
+  document.body.classList.remove('has-img');
+  document.body.style.removeProperty('--bg-img');
+  document.getElementById('bgThumb').style.display = 'none';
+  document.getElementById('bgRem').style.display = 'none';
+}
+
+// Engine pills in drawer
+const er2 = document.getElementById('engRow2');
+for (const [k,[name]] of Object.entries(ENGINES)) {
+  const p = document.createElement('div');
+  p.className = 'ep' + (k===curEng?' on':'');
+  p.textContent = name;
+  p.onclick = () => {
+    curEng = k;
+    er2.querySelectorAll('.ep').forEach(x=>x.classList.remove('on')); p.classList.add('on');
+    er.querySelectorAll('.ep').forEach((x,i)=>{ x.classList.toggle('on',Object.keys(ENGINES)[i]===k); });
+    khojSave('browser','search_engine',k);
+  };
+  er2.appendChild(p);
+}
+
+// Toggles init
+const TMAP = {show_weather:'tW',show_quick_links:'tQ',show_bookmarks:'tB',show_news:'tN'};
+Object.entries(TMAP).forEach(([k,id])=>{ if(HOME[k]!==false) document.getElementById(id).classList.add('on'); });
+
+// Greeting init
+document.getElementById('greetIn').value = HOME.greeting_name || '';
+
+// Restore bg thumb if image was saved
+if (HOME.bg_img && HOME.bg_img.length > 10) showBgThumb(HOME.bg_img);
+
+// ── Drawer ────────────────────────────────────────────────────────────────────
+function openDrw()  { document.getElementById('ovl').classList.add('open'); document.getElementById('drw').classList.add('open'); }
+function closeDrw() { document.getElementById('ovl').classList.remove('open'); document.getElementById('drw').classList.remove('open'); }
+
+// ── Toggles ───────────────────────────────────────────────────────────────────
+function togSec(key, btnId) {
+  const on = HOME[key] !== false;
+  HOME[key] = !on;
+  document.getElementById(btnId).classList.toggle('on', !on);
+  applySections();
+  khojSave('home', key, !on);
+}
+
+// ── Greeting ──────────────────────────────────────────────────────────────────
+function saveGreet() {
+  const v = document.getElementById('greetIn').value.trim();
+  HOME.greeting_name = v;
+  document.getElementById('greetName').textContent = v || 'Khoj Browser';
+  khojSave('home','greeting_name',v);
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function ago(ds) {
+  if (!ds) return '';
+  const diff = (Date.now() - new Date(ds)) / 1000;
+  if (diff<60) return 'just now';
+  if (diff<3600) return Math.floor(diff/60)+'m ago';
+  if (diff<86400) return Math.floor(diff/3600)+'h ago';
+  return Math.floor(diff/86400)+'d ago';
+}
+
+
+
+
+// [bridge stub removed]
+// [bridge stub removed]
+// [bridge stub removed]
+// [bridge stub removed]
+</script>
+</body>
+</html>
