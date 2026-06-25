@@ -55,3 +55,5 @@ mobile/app.json.backup
 
 # Ignore build artifacts but keep adkar files
 !*.adkar
+landing_site/
+pretext.md
