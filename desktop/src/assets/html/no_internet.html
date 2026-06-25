@@ -4,119 +4,63 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>No Internet Connection - Khoj Browser</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
-        }
-        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: #fff;
+            font-family: 'Inter', sans-serif;
+            background: #0b0b16;
+            color: #e2e2ef;
             min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            display: flex; justify-content: center; align-items: center;
             padding: 20px;
         }
-        
-        .container {
-            text-align: center;
-            max-width: 500px;
-        }
-        
-        .error-icon {
-            font-size: 5rem;
-            margin-bottom: 20px;
-        }
-        
+        .container { text-align: center; max-width: 500px; }
+        .error-icon { font-size: 5rem; margin-bottom: 20px; }
         .error-title {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 15px;
-            background: linear-gradient(135deg, #ff6f3c 0%, #ff9c7a 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.4rem; font-weight: 700; margin-bottom: 15px;
+            background: linear-gradient(135deg, #7c6af7 0%, #a78bfa 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
         }
-        
-        .error-message {
-            font-size: 1.2rem;
-            opacity: 0.8;
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
-        
+        .error-message { font-size: 1.1rem; color: rgba(220,220,255,.55); margin-bottom: 30px; line-height: 1.6; }
         .suggestions {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            padding: 20px;
-            margin-bottom: 30px;
-            text-align: left;
-            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,.04); border-radius: 16px; padding: 20px;
+            margin-bottom: 30px; text-align: left;
+            border: 1px solid rgba(255,255,255,.06);
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
         }
-        
-        .suggestions h3 {
-            color: #ff9c7a;
-            margin-bottom: 15px;
-        }
-        
-        .suggestions ul {
-            list-style: none;
-            padding-left: 0;
-        }
-        
-        .suggestions li {
-            padding: 8px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        .suggestions li:last-child {
-            border-bottom: none;
-        }
-        
-        .actions {
-            display: flex;
-            gap: 10px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-        
+        .suggestions h3 { color: #a78bfa; margin-bottom: 15px; font-weight: 600; }
+        .suggestions ul { list-style: none; padding-left: 0; }
+        .suggestions li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.05); color: rgba(220,220,255,.55); }
+        .suggestions li:last-child { border-bottom: none; }
+        .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
         .btn {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 8px;
-            background: rgba(255, 111, 60, 0.3);
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            text-decoration: none;
-            display: inline-block;
+            padding: 10px 22px; border: none; border-radius: 12px;
+            background: rgba(124,106,247,.15); color: #a78bfa;
+            cursor: pointer; transition: all .2s; text-decoration: none;
+            font-family: 'Inter', sans-serif; font-size: .9rem; font-weight: 500;
         }
-        
-        .btn:hover {
-            background: rgba(255, 111, 60, 0.5);
-            transform: translateY(-2px);
-        }
-        
-        .btn-primary {
-            background: rgba(255, 111, 60, 0.5);
-        }
-        
-        .btn-primary:hover {
-            background: rgba(255, 111, 60, 0.7);
-        }
+        .btn:hover { background: rgba(124,106,247,.25); transform: translateY(-2px); }
+        .btn-primary { background: rgba(124,106,247,.25); color: #c4b5fd; }
+        .btn-primary:hover { background: rgba(124,106,247,.4); }
+        /* Pulse animation on the icon */
+        .pulse { animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="error-icon">🌐❌</div>
+        <!-- Logo -->
+        <div style="text-align: center; margin-bottom: 10px;">
+            <img src="../icons/browser/khoj_final.png" alt="Khoj Logo" style="height: 64px; object-fit: contain;">
+        </div>
+        <div class="error-icon pulse">🌐❌</div>
         <h1 class="error-title">No Internet Connection</h1>
         <p class="error-message">
             Your device isn't connected to the internet. Check your network connection and try again.
         </p>
-        
         <div class="suggestions">
             <h3>Try these steps:</h3>
             <ul>
@@ -126,37 +70,23 @@
                 <li>✓ Check for network outages in your area</li>
             </ul>
         </div>
-        
         <div class="actions">
             <button class="btn btn-primary" onclick="reloadPage()">🔄 Try Again</button>
             <button class="btn" onclick="goHome()">🏠 Home</button>
             <button class="btn" onclick="openSettings()">⚙️ Network Settings</button>
         </div>
     </div>
-
     <script>
-        function reloadPage() {
-            window.location.reload();
-        }
-        
-        function goHome() {
-            window.location.href = 'khoj://newtab';
-        }
-        
+        function reloadPage() { window.location.reload(); }
+        function goHome()     { window.location.href = 'khoj://newtab'; }
         function openSettings() {
-            // This would typically open system network settings
             alert('Please check your system network settings');
         }
-        
-        // Auto-retry every 10 seconds
+        // Auto-retry connectivity every 10 seconds
         setInterval(() => {
             fetch('https://www.google.com', { mode: 'no-cors' })
-                .then(() => {
-                    window.location.reload();
-                })
-                .catch(() => {
-                    // Still offline, do nothing
-                });
+                .then(() => { window.location.reload(); })
+                .catch(() => { /* Still offline */ });
         }, 10000);
     </script>
 </body>

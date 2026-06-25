@@ -1,279 +1,300 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { StyleSheet, View, TextInput, TouchableOpacity, Text, SafeAreaView, Dimensions, Keyboard } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+/**
+ * Khoj Mobile — index.tsx
+ * 
+ * React Native view / Expo Router entry point.
+ */
+
+import React, { useState, useRef } from 'react';
+import { View, TextInput, TouchableOpacity, Text, StyleSheet, Keyboard, Platform, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-const { width, height } = Dimensions.get('window');
+// Use a simple new tab URL or about:blank for the start page
+const NEW_TAB_URL = 'about:blank';
 
-const SEARCH_ENGINES = [
-  { id: 'google', name: 'Google', url: 'https://www.google.com/search?q=' },
-  { id: 'bing', name: 'Bing', url: 'https://www.bing.com/search?q=' },
-  { id: 'duckduckgo', name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
-];
-
-const QUICK_LINKS = [
-  { id: 'google', name: 'Google', url: 'https://www.google.com', icon: 'logo-google' },
-  { id: 'youtube', name: 'YouTube', url: 'https://www.youtube.com', icon: 'logo-youtube' },
-  { id: 'github', name: 'GitHub', url: 'https://github.com', icon: 'logo-github' },
-  { id: 'reddit', name: 'Reddit', url: 'https://www.reddit.com', icon: 'logo-reddit' },
-  { id: 'twitter', name: 'Twitter', url: 'https://twitter.com', icon: 'logo-twitter' },
-];
-
-export default function App() {
-  const [time, setTime] = useState(new Date());
-  const [url, setUrl] = useState('');
+export default function Browser() {
+  const [url, setUrl] = useState(NEW_TAB_URL);
   const [inputUrl, setInputUrl] = useState('');
-  const [searchEngine, setSearchEngine] = useState(SEARCH_ENGINES[0]);
-  const webViewRef = useRef(null);
+  const [canGoBack, setCanGoBack] = useState(false);
+  const [canGoForward, setCanGoForward] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
 
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const webViewRef = useRef<WebView>(null);
 
-  const handleSearch = () => {
-    let finalUrl = inputUrl.trim();
-    if (!finalUrl) return;
+  const processUrl = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return NEW_TAB_URL;
     
-    if (finalUrl.startsWith('http://') || finalUrl.startsWith('https://')) {
-      // It's a full URL
-    } else if (finalUrl.includes('.') && !finalUrl.includes(' ')) {
-      finalUrl = 'https://' + finalUrl;
-    } else {
-      finalUrl = searchEngine.url + encodeURIComponent(finalUrl);
+    // If it has a protocol, use it
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
     }
-    setUrl(finalUrl);
-    Keyboard.dismiss();
+    
+    // If it looks like a domain, add https://
+    if (trimmed.includes('.') && !trimmed.includes(' ')) {
+      return `https://${trimmed}`;
+    }
+    
+    // Otherwise, treat as a Google search
+    return `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`;
   };
 
-  const goHome = () => {
-    setUrl('');
+  const handleSubmit = () => {
+    Keyboard.dismiss();
+    setUrl(processUrl(inputUrl));
+  };
+
+  const handleHome = () => {
+    setUrl(NEW_TAB_URL);
     setInputUrl('');
   };
 
-  if (url) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#0b0b16' }}>
-        <View style={styles.browserHeader}>
-          <TouchableOpacity onPress={goHome} style={styles.iconBtn}>
-            <Ionicons name="home-outline" size={20} color="#e2e2ef" />
-          </TouchableOpacity>
-          <View style={styles.browserInputContainer}>
-            <TextInput
-              style={styles.browserInput}
-              value={inputUrl}
-              onChangeText={setInputUrl}
-              onSubmitEditing={handleSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-              selectTextOnFocus
-            />
-          </View>
+  const INJECTED_JAVASCRIPT = `
+    // Inject system dark mode meta tag for modern sites
+    (function() {
+      var meta = document.createElement('meta');
+      meta.name = 'color-scheme';
+      meta.content = 'dark';
+      document.head.appendChild(meta);
+      var style = document.createElement('style');
+      style.textContent = ':root { color-scheme: dark; }';
+      document.head.appendChild(style);
+      true; // Required for React Native WebView
+    })();
+  `;
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      {/* ── Top Address Bar ── */}
+      <View style={styles.header}>
+        <View style={styles.addressBar}>
+          <Ionicons 
+            name={url.startsWith('https://') ? "lock-closed" : "search"} 
+            size={16} 
+            color={url.startsWith('https://') ? "#10b981" : "#888"} 
+            style={styles.securityIcon} 
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Search or enter web address"
+            placeholderTextColor="#888"
+            value={inputUrl}
+            onChangeText={setInputUrl}
+            onSubmitEditing={handleSubmit}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            returnKeyType="go"
+            clearButtonMode="while-editing"
+            selectTextOnFocus
+          />
         </View>
+        <TouchableOpacity style={styles.reloadBtn} onPress={() => loading ? webViewRef.current?.stopLoading() : webViewRef.current?.reload()}>
+          {loading ? (
+            <ActivityIndicator size="small" color="#7c6af7" />
+          ) : (
+            <Ionicons name="refresh" size={22} color="#bbb" />
+          )}
+        </TouchableOpacity>
+      </View>
+
+      {/* ── Progress Bar ── */}
+      {loading && (
+        <View style={styles.progressContainer}>
+          <View style={[styles.progressBar, { width: `${progress * 100}%` }]} />
+        </View>
+      )}
+
+      {/* ── WebView ── */}
+      <View style={styles.webviewContainer}>
         <WebView
           ref={webViewRef}
           source={{ uri: url }}
-          style={{ flex: 1 }}
+          style={styles.webview}
+          injectedJavaScript={INJECTED_JAVASCRIPT}
           onNavigationStateChange={(navState) => {
-            setInputUrl(navState.url);
+            setCanGoBack(navState.canGoBack);
+            setCanGoForward(navState.canGoForward);
+            if (navState.url !== NEW_TAB_URL) {
+              setInputUrl(navState.url);
+            }
           }}
+          onLoadStart={() => setLoading(true)}
+          onLoadEnd={() => setLoading(false)}
+          onLoadProgress={({ nativeEvent }) => setProgress(nativeEvent.progress)}
+          allowsBackForwardNavigationGestures
+          pullToRefreshEnabled
+          sharedCookiesEnabled
+          incognito={false}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
         />
-      </SafeAreaView>
-    );
-  }
-
-  const formatTime = (d: Date) => {
-    let h = d.getHours();
-    let m = d.getMinutes();
-    const hStr = h < 10 ? '0' + h : h;
-    const mStr = m < 10 ? '0' + m : m;
-    return `${hStr}:${mStr}`;
-  };
-
-  return (
-    <LinearGradient
-      colors={['#0b0b16', '#110a24', '#091414']}
-      style={styles.container}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.content}>
-          <Text style={styles.clockText}>{formatTime(time)}</Text>
-          <Text style={styles.dateText}>{time.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
-          
-          <View style={styles.searchContainer}>
-            <Ionicons name="search" size={20} color="#7c6af7" style={styles.searchIcon} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search the web or enter a URL..."
-              placeholderTextColor="#565672"
-              value={inputUrl}
-              onChangeText={setInputUrl}
-              onSubmitEditing={handleSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <TouchableOpacity style={styles.goBtn} onPress={handleSearch}>
-              <Ionicons name="arrow-forward" size={20} color="#fff" />
-            </TouchableOpacity>
+        
+        {url === NEW_TAB_URL && (
+          <View style={styles.newTabOverlay}>
+            <View style={styles.logoBadge}>
+              <Ionicons name="planet" size={64} color="#fff" />
+            </View>
+            <Text style={styles.newTabTitle}>Khoj Browser</Text>
+            <Text style={styles.newTabSubtitle}>Search the web to get started.</Text>
           </View>
+        )}
+      </View>
 
-          <View style={styles.enginesContainer}>
-            {SEARCH_ENGINES.map((eng) => (
-              <TouchableOpacity
-                key={eng.id}
-                style={[styles.enginePill, searchEngine.id === eng.id && styles.enginePillActive]}
-                onPress={() => setSearchEngine(eng)}
-              >
-                <Text style={[styles.engineText, searchEngine.id === eng.id && styles.engineTextActive]}>
-                  {eng.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+      {/* ── Bottom Navigation ── */}
+      <View style={styles.bottomNav}>
+        <TouchableOpacity 
+          style={styles.navBtn} 
+          onPress={() => webViewRef.current?.goBack()}
+          disabled={!canGoBack}
+        >
+          <Ionicons name="chevron-back" size={26} color={canGoBack ? "#eee" : "#555"} />
+        </TouchableOpacity>
+        
+        <TouchableOpacity 
+          style={styles.navBtn} 
+          onPress={() => webViewRef.current?.goForward()}
+          disabled={!canGoForward}
+        >
+          <Ionicons name="chevron-forward" size={26} color={canGoForward ? "#eee" : "#555"} />
+        </TouchableOpacity>
 
-          <Text style={styles.quickAccessTitle}>QUICK ACCESS</Text>
-          <View style={styles.grid}>
-            {QUICK_LINKS.map((link) => (
-              <TouchableOpacity
-                key={link.id}
-                style={styles.gridItem}
-                onPress={() => setUrl(link.url)}
-              >
-                <Ionicons name={link.icon as any} size={28} color="#e2e2ef" />
-                <Text style={styles.gridText}>{link.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      </SafeAreaView>
-    </LinearGradient>
+        <TouchableOpacity style={styles.navBtnHome} onPress={handleHome}>
+          <Ionicons name="home" size={24} color="#fff" />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.navBtn}>
+          <Ionicons name="bookmarks-outline" size={24} color="#bbb" />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.navBtn}>
+          <Ionicons name="grid-outline" size={24} color="#bbb" />
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: { flex: 1 },
-  content: {
+  container: {
     flex: 1,
-    alignItems: 'center',
-    paddingTop: height * 0.15,
-    paddingHorizontal: 20,
+    backgroundColor: '#0f0f1a', // Match desktop Qt palette Window
   },
-  clockText: {
-    fontSize: 72,
-    color: '#e2e2ef',
-    fontFamily: 'serif',
-    fontWeight: '300',
-  },
-  dateText: {
-    fontSize: 14,
-    color: '#565672',
-    marginTop: -10,
-    marginBottom: 40,
-  },
-  searchContainer: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    borderRadius: 25,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    width: '100%',
-    maxWidth: 600,
-  },
-  searchIcon: { marginRight: 10 },
-  searchInput: {
-    flex: 1,
-    color: '#fff',
-    fontSize: 16,
-  },
-  goBtn: {
-    backgroundColor: '#7c6af7',
-    borderRadius: 20,
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  enginesContainer: {
-    flexDirection: 'row',
-    marginTop: 20,
-    gap: 10,
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-  },
-  enginePill: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-  },
-  enginePillActive: {
-    backgroundColor: 'rgba(124, 106, 247, 0.2)',
-    borderColor: '#7c6af7',
-  },
-  engineText: {
-    color: '#565672',
-    fontSize: 12,
-  },
-  engineTextActive: {
-    color: '#7c6af7',
-  },
-  quickAccessTitle: {
-    marginTop: 50,
-    color: '#565672',
-    fontSize: 11,
-    letterSpacing: 2,
-    marginBottom: 20,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 15,
-    width: '100%',
-    maxWidth: 500,
-  },
-  gridItem: {
-    backgroundColor: 'rgba(255,255,255,0.03)',
-    borderRadius: 16,
-    padding: 15,
-    alignItems: 'center',
-    width: 80,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
-  },
-  gridText: {
-    color: '#aaa',
-    fontSize: 11,
-    marginTop: 10,
-  },
-  browserHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#110a24',
+    backgroundColor: '#0f0f1a',
     borderBottomWidth: 1,
-    borderBottomColor: '#222',
+    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
-  iconBtn: { padding: 10 },
-  browserInputContainer: {
+  addressBar: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 20,
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    marginHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    height: 44,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  browserInput: {
-    color: '#fff',
-    fontSize: 14,
+  securityIcon: {
+    marginRight: 8,
+  },
+  input: {
+    flex: 1,
+    color: '#eee',
+    fontSize: 15,
+    height: '100%',
+  },
+  reloadBtn: {
+    padding: 10,
+    marginLeft: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 44,
+    height: 44,
+  },
+  progressContainer: {
+    height: 3,
+    backgroundColor: 'transparent',
+    width: '100%',
+  },
+  progressBar: {
+    height: '100%',
+    backgroundColor: '#7c6af7', // Khoj Accent
+  },
+  webviewContainer: {
+    flex: 1,
+    backgroundColor: '#0a0a14',
+  },
+  webview: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  newTabOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#0b0b16',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  logoBadge: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: '#7c6af7',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+    shadowColor: '#7c6af7',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  newTabTitle: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#eee',
+    marginBottom: 8,
+    letterSpacing: -0.5,
+  },
+  newTabSubtitle: {
+    fontSize: 16,
+    color: '#888',
+  },
+  bottomNav: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    backgroundColor: '#14142a',
+    paddingVertical: Platform.OS === 'ios' ? 24 : 12,
+    paddingBottom: Platform.OS === 'ios' ? 32 : 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
+  },
+  navBtn: {
+    padding: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  navBtnHome: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#7c6af7',
+    justifyContent: 'center',
+    alignItems: 'center',
+    transform: [{ translateY: -10 }],
+    shadowColor: '#7c6af7',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 5,
   },
 });

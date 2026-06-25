@@ -1,29 +1,57 @@
-# Python/Desktop
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
 env/
-venv/
-.env
-desktop/src/cache/
-desktop/src/downloads/
-desktop/src/profiles/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
 
-# React Native / Expo (Mobile)
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Khoj specific
+.env
+~/.khoj_profiles/
+~/.khoj_history.json
+~/.khoj_bookmarks.json
+~/.khoj_news_*.json
+
+# Mobile (React Native / Expo)
 mobile/node_modules/
 mobile/.expo/
 mobile/dist/
-mobile/npm-debug.*
-mobile/yarn-error.log
-mobile/yarn-debug.log
-mobile/android/
-mobile/ios/
+mobile/web-build/
+mobile/*.jks
+mobile/*.p8
+mobile/*.p12
+mobile/*.key
+mobile/*.mobileprovision
+mobile/*.orig.*
+mobile/app.json.backup
 
-# OS/IDE
-.DS_Store
-.idea/
-.vscode/
-*.swp
-*.swo
+# Ignore build artifacts but keep adkar files
+!*.adkar

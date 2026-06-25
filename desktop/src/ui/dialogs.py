@@ -1,6 +1,13 @@
 """
-All dialogs: History, Bookmarks, Settings, Profiles, Find
-Uses ProfilesManager.current (not .current_profile)
+Khoj Browser — UI Dialogs
+===========================
+
+Contains all the popup dialogs and overlay widgets used by the browser:
+- ``HistoryDialog``: View and search browsing history.
+- ``BookmarksDialog``: View, search, and delete bookmarks.
+- ``SettingsDialog``: Tabbed configuration interface for browser settings, including AI config.
+- ``ProfilesDialog``: Create, switch, and delete user profiles.
+- ``FindBar``: Ctrl+F search overlay.
 """
 import os, base64
 from pathlib import Path
@@ -21,20 +28,21 @@ def _icon(name, size=16):
         return QIcon(px)
     return QIcon()
 
-# ── Shared style ──────────────────────────────────────────────────────────────
+# Shared style
 BASE = """
 QDialog {
-    background: #0b0b18;
+    background: #0b0b16;
     color: #ddd;
-    font-family: 'Segoe UI', 'SF Pro Text', sans-serif;
+    font-family: 'Inter', 'Outfit', sans-serif;
     border-radius: 16px;
 }
-QLabel { color: #bbb; font-size: 13px; }
+QLabel { color: #bbb; font-size: 13px; font-family: 'Inter', sans-serif; }
 QLineEdit {
-    background: rgba(255,255,255,.07);
-    border: 1.5px solid rgba(255,255,255,.1);
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.1);
     border-radius: 12px; color: #eee;
     padding: 9px 14px; font-size: 13px;
+    font-family: 'Inter', sans-serif;
 }
 QLineEdit:focus {
     border-color: rgba(124,106,247,.75);
@@ -42,49 +50,54 @@ QLineEdit:focus {
 }
 QLineEdit::placeholder { color: rgba(180,180,255,.3); }
 QListWidget {
-    background: rgba(255,255,255,.04);
-    border: 1px solid rgba(255,255,255,.08);
+    background: rgba(255,255,255,.02);
+    border: 1px solid rgba(255,255,255,.05);
     border-radius: 14px; color: #ddd; font-size: 13px; outline: none;
+    font-family: 'Inter', sans-serif;
 }
 QListWidget::item { padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.04); }
 QListWidget::item:selected { background: rgba(124,106,247,.2); color: #fff; border-radius: 8px; }
 QListWidget::item:hover:!selected { background: rgba(255,255,255,.04); }
 QPushButton {
-    background: rgba(255,255,255,.07);
-    color: #bbb; border: none; border-radius: 10px;
+    background: rgba(255,255,255,.05);
+    color: #bbb; border: 1px solid rgba(255,255,255,.05); border-radius: 10px;
     padding: 9px 20px; font-size: 13px;
+    font-family: 'Inter', sans-serif;
 }
-QPushButton:hover { background: rgba(255,255,255,.12); color: #eee; }
+QPushButton:hover { background: rgba(255,255,255,.1); color: #eee; border-color: rgba(255,255,255,.1); }
 QTabWidget::pane { border: none; background: transparent; }
 QTabBar::tab {
-    background: rgba(255,255,255,.05); color: #666;
+    background: rgba(255,255,255,.02); color: #666;
     padding: 9px 20px; border-radius: 10px 10px 0 0; margin-right: 2px; font-size: 13px;
+    font-family: 'Outfit', sans-serif; font-weight: 500;
 }
-QTabBar::tab:selected { background: rgba(255,255,255,.09); color: #eee; }
+QTabBar::tab:selected { background: rgba(255,255,255,.08); color: #eee; border-bottom: 2px solid #7c6af7; }
 QComboBox {
-    background: rgba(255,255,255,.07);
-    border: 1.5px solid rgba(255,255,255,.1); border-radius: 12px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.1); border-radius: 12px;
     color: #eee; padding: 8px 14px; font-size: 13px;
+    font-family: 'Inter', sans-serif;
 }
 QComboBox:focus { border-color: rgba(124,106,247,.75); }
 QComboBox::drop-down { border: none; width: 28px; }
 QComboBox QAbstractItemView {
-    background: #161628; color: #ddd; border: 1px solid rgba(255,255,255,.08);
+    background: #0b0b16; color: #ddd; border: 1px solid rgba(255,255,255,.08);
     selection-background-color: rgba(124,106,247,.3); border-radius: 10px;
 }
-QCheckBox { font-size: 13px; spacing: 10px; color: #bbb; }
+QCheckBox { font-size: 13px; spacing: 10px; color: #bbb; font-family: 'Inter', sans-serif; }
 QCheckBox::indicator {
     width: 20px; height: 20px;
     border: 1.5px solid rgba(255,255,255,.15); border-radius: 5px;
-    background: rgba(255,255,255,.05);
+    background: rgba(255,255,255,.02);
 }
 QCheckBox::indicator:checked { background: #7c6af7; border-color: #7c6af7; }
 QScrollBar:vertical { background: rgba(255,255,255,.03); width: 5px; border-radius: 3px; }
 QScrollBar::handle:vertical { background: rgba(255,255,255,.15); border-radius: 3px; min-height: 20px; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 QSpinBox {
-    background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.1);
+    background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1);
     border-radius: 10px; color: #eee; padding: 7px 12px; font-size: 13px;
+    font-family: 'Inter', sans-serif;
 }
 """
 
@@ -258,7 +271,7 @@ class SettingsDialog(QDialog):
         foot = QHBoxLayout()
         foot.setContentsMargins(20, 14, 20, 0)
         cancel = QPushButton("Cancel"); cancel.clicked.connect(self.reject)
-        save = QPushButton("Save & Apply"); save.setStyleSheet(ACCENT_BTN)
+        save = QPushButton("Save Changes"); save.setStyleSheet(ACCENT_BTN)
         save.clicked.connect(self._save)
         foot.addStretch(); foot.addWidget(cancel); foot.addSpacing(8); foot.addWidget(save)
         main.addLayout(foot)
@@ -279,7 +292,6 @@ class SettingsDialog(QDialog):
         return w
 
     def _home_tab(self):
-        import json
         w, f = self._form()
         self.q_links_edit = QTextEdit()
         self.q_links_edit.setAcceptRichText(False)
@@ -292,11 +304,16 @@ class SettingsDialog(QDialog):
             {"label":"Reddit",  "url":"https://www.reddit.com",  "icon":"◉"},
             {"label":"Twitter", "url":"https://twitter.com",     "icon":"𝕏"}
         ])
-        self.q_links_edit.setPlainText(json.dumps(ql, indent=2))
-        self.q_links_edit.setStyleSheet("font-family: monospace; font-size: 12px; background: rgba(0,0,0,0.2);")
-        f.addRow("Quick Links (JSON):", self.q_links_edit)
         
-        note = QLabel("Format: [{\"label\":\"...\", \"url\":\"...\", \"icon\":\"...\"}]")
+        lines = []
+        for q in ql:
+            lines.append(f"{q.get('label','')}, {q.get('url','')}, {q.get('icon','')}")
+        self.q_links_edit.setPlainText("\n".join(lines))
+        
+        self.q_links_edit.setStyleSheet("font-size: 13px; background: rgba(0,0,0,0.2); border-radius: 8px;")
+        f.addRow("Quick Links:", self.q_links_edit)
+        
+        note = QLabel("Format: Label, URL, Icon (one per line)")
         note.setStyleSheet("color:#aaa;font-size:11px;")
         f.addRow("", note)
         return w
@@ -335,9 +352,21 @@ class SettingsDialog(QDialog):
         self.dnt = QCheckBox("Send Do Not Track")
         self.dnt.setChecked(self.sm.get("privacy","do_not_track",True))
         f.addRow("", self.dnt)
+        
         self.adblock = QCheckBox("Enable Built-in Adblocker")
         self.adblock.setChecked(self.sm.get("privacy","adblock_enabled",True))
         f.addRow("", self.adblock)
+        
+        self.ad_blocklist = QTextEdit("\n".join(self.sm.get("privacy","custom_blocklist",[])))
+        self.ad_blocklist.setPlaceholderText("example.com\nads.server.net")
+        self.ad_blocklist.setMaximumHeight(60)
+        f.addRow("Custom Blocklist:", self.ad_blocklist)
+
+        self.ad_whitelist = QTextEdit("\n".join(self.sm.get("privacy","custom_whitelist",[])))
+        self.ad_whitelist.setPlaceholderText("safe-site.com")
+        self.ad_whitelist.setMaximumHeight(60)
+        f.addRow("Custom Allowlist:", self.ad_whitelist)
+
         self.hist = QCheckBox("Save browsing history")
         self.hist.setChecked(self.sm.get("privacy","save_history",True))
         f.addRow("", self.hist)
@@ -450,17 +479,24 @@ class SettingsDialog(QDialog):
         s.set("browser","default_zoom",            self.zoom.value()/100)
         s.set("privacy","do_not_track",            self.dnt.isChecked())
         s.set("privacy","adblock_enabled",         self.adblock.isChecked())
+        s.set("privacy","custom_blocklist",        [x.strip() for x in self.ad_blocklist.toPlainText().split('\n') if x.strip()])
+        s.set("privacy","custom_whitelist",        [x.strip() for x in self.ad_whitelist.toPlainText().split('\n') if x.strip()])
         s.set("privacy","save_history",            self.hist.isChecked())
         s.set("browser","enable_cache",            self.cache.isChecked())
         s.set("browser","clear_cache_on_exit",     self.c_exit.isChecked())
 
-        import json
-        try:
-            ql = json.loads(self.q_links_edit.toPlainText())
-            if isinstance(ql, list):
-                s.set("home", "quick_links", ql)
-        except:
-            pass
+        ql = []
+        for line in self.q_links_edit.toPlainText().split('\n'):
+            if not line.strip(): continue
+            parts = [p.strip() for p in line.split(',', 2)]
+            if len(parts) >= 2:
+                ql.append({
+                    "label": parts[0],
+                    "url": parts[1],
+                    "icon": parts[2] if len(parts) == 3 else ""
+                })
+        if ql:
+            s.set("home", "quick_links", ql)
         s.set("weather","enabled",  self.w_en.isChecked())
         s.set("weather","city",     self.w_city.text().strip())
         s.set("weather","units",   "metric" if self.w_units.currentIndex()==0 else "imperial")
@@ -470,9 +506,19 @@ class SettingsDialog(QDialog):
         s.set("news","country",     self.n_country.currentData())
         
         s.set("ai", "mode", "local" if self.ai_mode.currentIndex() == 1 else "api")
-        s.set("ai", "api_key", self.ai_api_key.text().strip())
-        s.set("ai", "api_endpoint", self.ai_api_endpoint.text().strip())
-        s.set("ai", "api_model", self.ai_api_model.text().strip())
+        
+        api_key = self.ai_api_key.text().strip()
+        endpoint = self.ai_api_endpoint.text().strip()
+        model = self.ai_api_model.text().strip()
+
+        if api_key.startswith("AIzaSy"):
+            endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+            if model == "gpt-3.5-turbo" or not model:
+                model = "gemini-1.5-flash"
+
+        s.set("ai", "api_key", api_key)
+        s.set("ai", "api_endpoint", endpoint)
+        s.set("ai", "api_model", model)
         s.set("ai", "cpp_path", self.ai_cpp_path.text().strip())
         s.set("ai", "model_path", self.ai_model_path.text().strip())
         
@@ -638,7 +684,7 @@ class FindBar(QWidget):
             FindBar {
                 background: rgba(12,12,24,.97);
                 border-top: 1px solid rgba(255,255,255,.07);
-                backdrop-filter: blur(20px);
+                
             }
             QLineEdit {
                 background: rgba(255,255,255,.07);

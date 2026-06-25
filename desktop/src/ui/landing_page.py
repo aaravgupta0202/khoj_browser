@@ -49,18 +49,6 @@ BRIDGE_JS = r"""
 <script>
 'use strict';
 
-// ── Path 1: window.location (synchronous, works immediately) ──────────────────
-window.khojNav = function(url) {
-  window.location.href = url.startsWith('khoj://') ? url : ('khoj://navigate/' + url);
-};
-window.khojSearch = function(q) {
-  // Set location - intercepted by KhojWebPage.acceptNavigationRequest, page stays put
-  window.location.href = 'khoj://search/' + encodeURIComponent(q);
-};
-window.khojAct = function(name) {
-  window.location.href = 'khoj://' + name;
-};
-
 // ── Path 2: QWebChannel bridge (queued until ready, backup) ───────────────────
 window._khoj = null;
 window._khojQ = [];
@@ -76,6 +64,25 @@ new QWebChannel(qt.webChannelTransport, function(ch) {
   window._khoj = ch.objects._khoj;
   _flush();
 });
+
+// ── Path 1: window.location (synchronous, works immediately) ──────────────────
+window.khojNav = function(url) {
+  function _do() { window._khoj.navigate(url); }
+  if (window._khoj) { try { _do(); return; } catch(e) {} }
+  window.location.href = url.startsWith('khoj://') ? url : ('khoj://navigate/' + url);
+};
+
+window.khojSearch = function(q) {
+  function _do() { window._khoj.search(q); }
+  if (window._khoj) { try { _do(); return; } catch(e) {} }
+  window.location.href = 'khoj://search/' + encodeURIComponent(q);
+};
+
+window.khojAct = function(name) {
+  function _do() { window._khoj.action(name); }
+  if (window._khoj) { try { _do(); return; } catch(e) {} }
+  window.location.href = 'khoj://' + name;
+};
 
 // khojSave — only goes through bridge (no navigation needed)
 window.khojSave = function(section, key, val) {
@@ -117,7 +124,7 @@ class LandingPage(QWebEngineView):
         self._bridge.save_requested.connect(self._on_save)
 
         self._channel = QWebChannel(self.page())
-        self._channel.registerObject("_arc", self._bridge)
+        self._channel.registerObject("_khoj", self._bridge)
         self.page().setWebChannel(self._channel)
 
         self._load()
@@ -188,7 +195,7 @@ class LandingPage(QWebEngineView):
             l for l in html.splitlines()
             if not any(k in l for k in kill))
 
-        inject = (f"<script>\nwindow.ARC_DATA = {json.dumps(data)};\n</script>\n"
+        inject = (f"<script>\nwindow.KHOJ_DATA = {json.dumps(data)};\n</script>\n"
                   + BRIDGE_JS)
         html = html.replace("</head>", inject + "\n</head>", 1)
         self.setHtml(html, QUrl.fromLocalFile(str(DIR.parent / "assets" / "html" / "landing_page.html")))
@@ -201,17 +208,28 @@ class LandingPage(QWebEngineView):
         self._load()
 
     def _on_khoj_nav(self, s: str):
-        """Handles khoj:// URLs intercepted by KhojWebPage (synchronous path)."""
+        """Handle ``khoj://`` URLs intercepted by KhojWebPage (synchronous path).
+
+        This is the primary navigation intercept — it fires before the URL
+        reaches the network layer.  The URL is parsed and dispatched to the
+        appropriate signal.
+        """
         from urllib.parse import unquote_plus
         s = s.strip()
-        if   s.startswith("khoj://navigate/"):
-            self.url_requested.emit(s[15:])
+        # len("khoj://navigate/") == 16
+        if s.startswith("khoj://navigate/"):
+            self.url_requested.emit(s[16:])
+        # len("khoj://search/") == 14
         elif s.startswith("khoj://search/"):
-            self.search_requested.emit(unquote_plus(s[13:]))
-        elif "khoj://bookmarks" in s: self.url_requested.emit("khoj://bookmarks")
-        elif "khoj://history"   in s: self.url_requested.emit("khoj://history")
-        elif "khoj://settings"  in s: self.url_requested.emit("khoj://settings")
-        elif "khoj://downloads" in s: self.url_requested.emit("khoj://downloads")
+            self.search_requested.emit(unquote_plus(s[14:]))
+        elif "khoj://bookmarks" in s:
+            self.url_requested.emit("khoj://bookmarks")
+        elif "khoj://history" in s:
+            self.url_requested.emit("khoj://history")
+        elif "khoj://settings" in s:
+            self.url_requested.emit("khoj://settings")
+        elif "khoj://downloads" in s:
+            self.url_requested.emit("khoj://downloads")
 
     def _on_action(self, name: str):
         if name == "upload_bg":

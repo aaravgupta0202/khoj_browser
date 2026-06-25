@@ -1,5 +1,15 @@
 """
-Chrome/Edge-style toolbar with animated spinner, download badge, proper icons.
+Khoj Browser — Modern Ribbon
+===============================
+
+The top toolbar (ribbon) containing the navigation buttons (Back, Forward, Reload),
+the address bar, and action buttons (Downloads, AI Sidebar, Profiles, Menu).
+
+Features:
+- Custom animated SVG spinner for page loading.
+- Chrome-style rounded address pill with secure/insecure lock icon.
+- Download badge indicator.
+- Custom styled dropdown menu for browser actions.
 """
 import os
 from pathlib import Path
@@ -131,6 +141,17 @@ class ModernRibbon(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(8, 6, 8, 6)
         lay.setSpacing(2)
+
+        from pathlib import Path
+        logo_path = Path(__file__).parent.parent / "assets" / "icons" / "browser" / "khoj_final.png"
+        self._logo = QLabel()
+        self._logo.setFixedSize(32, 32)
+        if logo_path.exists():
+            from PyQt5.QtGui import QPixmap
+            self._logo.setPixmap(QPixmap(str(logo_path)).scaled(26, 26, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        self._logo.setAlignment(Qt.AlignCenter)
+        lay.addWidget(self._logo)
+        lay.addSpacing(4)
 
         # ── Nav group ──────────────────────────────────────────────────────────
         self.back_btn  = IconBtn("back",    32, "Back  Alt+←")
@@ -285,6 +306,10 @@ class ModernRibbon(QWidget):
         a("Find in Page…",       self.browser.show_find_bar,    "find")
         a("Save Page As…",       self.browser.save_page,        "save")
         a("Print…",              self.browser.print_page,       "print")
+        m.addSeparator()
+        a("✦ Summarize Page",    self.browser.summarize_page)
+        a("Toggle Reader Mode",  self.browser.toggle_reader_mode)
+        a("Toggle Dark Mode",    self.browser.toggle_force_dark)
         m.addSeparator()
         a("History",             self.browser.show_history,     "history")
         a("Bookmarks",           self.browser.show_bookmarks,   "bookmark_icon")

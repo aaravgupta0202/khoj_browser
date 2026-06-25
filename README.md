@@ -1,91 +1,92 @@
-# 🪐 Khoj Browser
+<div align="center">
+  <img src="desktop/src/assets/icons/browser/khoj_final.png" alt="Khoj Logo" width="120" />
 
-Khoj (Discovery) is a highly customizable, modern, privacy-respecting browser built in Python (Desktop) and React Native (Mobile). 
+  # Khoj Browser
+  
+  **A beautiful, fast, and highly customizable browser built with Python (PyQt5) and React Native (Expo).**
 
-Khoj is packed with beautiful UI elements, integrated local AI capabilities, and features designed to make browsing an elegant experience.
-
----
-
-## 🎨 Features
-- **Integrated Local AI (Khoj AI)**: A built-in sidebar to chat with AI directly, without sending data to the cloud. Integrates beautifully with `llama.cpp` or compatible OpenAI endpoints.
-- **Glassmorphism & Rich Aesthetics**: Highly polished, modern UI using PyQt5, injected CSS, and dynamic lighting.
-- **Dynamic New Tab Page**: Integrated Weather, News headlines, Quick Links with live Favicons, and background image/gradient customization.
-- **Privacy-First Profiles**: Complete control over cache, history, and cookies using the integrated profile manager. Built-in Adblocking.
-- **Dual Platform**: Native codebases for Windows/Linux Desktop (Python) and Android (React Native).
+  [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](https://opensource.org/licenses/MIT)
+  [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
+  [![React Native](https://img.shields.io/badge/React_Native-Expo-black.svg)](https://expo.dev/)
+</div>
 
 ---
 
-## 💻 Desktop Setup (Python / PyQt5)
+## 🌟 Features
 
-The Desktop version is written in Python using `PyQt5.QtWebEngine`.
+- **Modern UI/UX**: Sleek dark mode, glassmorphism, and a customizable accent color system.
+- **Built-in AI Assistant**: Access AI directly from the sidebar. Supports Cloud APIs (OpenAI format) and local offline inference via `llama.cpp`.
+- **Profiles System**: Independent browsing profiles with isolated histories, bookmarks, and settings.
+- **Built-in Adblocker**: Network-level blocking of known tracking and ad domains.
+- **Rich New Tab Page**: Live weather, news feeds (RSS & NewsAPI), quick links, and a customizable clock.
+- **Cross-Platform**: Windows, macOS, and Linux support (Desktop), plus iOS and Android (Mobile).
 
-### Prerequisites
-- Python 3.9+
-- Recommended: A virtual environment
+## 🚀 Getting Started
 
-### Installation
-1. Clone the repository.
-2. Install the requirements:
+### Desktop (Windows / macOS / Linux)
+
+1. **Clone the repository:**
    ```bash
-   pip install -r desktop/requirements.txt
+   git clone https://github.com/aarav/khoj-browser.git
+   cd khoj-browser
    ```
-3. Set up the `.env` file (copy `.env.example` to `.env`) with your API keys if you want weather and news features.
-4. Run the browser:
+
+2. **Set up a virtual environment and install dependencies:**
+   ```bash
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+
+3. **Configure API Keys (Optional):**
+   Copy `.env.example` to `.env` and add your OpenWeather and NewsAPI keys to enable the rich New Tab page widgets.
+   ```bash
+   cp .env.example .env
+   ```
+
+4. **Run the browser:**
    ```bash
    python desktop/src/main.py
    ```
 
-### Desktop Architecture
-The desktop app is organized inside `desktop/src/`:
-- `main.py`: The entry point and main window (`QMainWindow`).
-- `core/`: Backend logic including `settings_manager`, `ai_manager`, `url_interceptor`, and `profiles_manager`.
-- `ui/`: PyQt UI components like `dialogs`, `modern_ribbon`, and `ai_panel`.
-- `assets/html/`: Integrated offline pages like the New Tab page (`landing_page.html`) and error pages.
+5. **Build Executable (Windows):**
+   We provide a helper script to build a standalone `.exe` using PyInstaller.
+   ```bash
+   python desktop/build_exe.py
+   ```
 
----
+### Mobile (iOS / Android)
 
-## 📱 Mobile Setup (React Native / Expo)
-
-The mobile version is built using React Native and Expo, utilizing `react-native-webview` for maximum performance and native feel on Android.
-
-### Prerequisites
-- Node.js (v18+)
-- Android Studio (for emulator or local compilation) or the Expo Go app.
-
-### Installation
-1. Navigate to the mobile directory:
+1. **Navigate to the mobile directory:**
    ```bash
    cd mobile
    ```
-2. Install dependencies:
+
+2. **Install dependencies:**
    ```bash
    npm install
    ```
-3. Run the development server:
+
+3. **Start the Expo server:**
    ```bash
    npx expo start
    ```
 
-### Building the APK
-To build the Android `.apk` file for physical devices:
-1. Ensure you have the EAS CLI installed (`npm install -g eas-cli`).
-2. Login to your Expo account (`eas login`).
-3. Run the build command:
-   ```bash
-   eas build -p android --profile preview
-   ```
-   Or use local compilation if you have Android Studio installed:
-   ```bash
-   npx expo run:android
-   ```
+## 🏗 Architecture
 
----
+Read the detailed architecture documents to understand how Khoj works under the hood. All key files contain module-level docstrings for further reading.
+- [Desktop Architecture](desktop/ARCHITECTURE.md)
+- [Mobile Architecture](mobile/ARCHITECTURE.md)
 
 ## 🤝 Contributing
-Khoj is entirely Open Source. Feel free to submit issues or pull requests. 
-Make sure you respect the folder organization:
-- PRs related to desktop go to `/desktop/src/`
-- PRs related to the mobile app go to `/mobile/`
+
+We welcome contributions from the open-source community! 
+- Please see our [Contributing Guide](CONTRIBUTING.md) to get started.
+- Make sure you review our [Code of Conduct](CODE_OF_CONDUCT.md) before submitting pull requests or opening issues.
 
 ## 📄 License
-This project is open-sourced under the MIT License.
+
+Khoj Browser is fully open-source and released under the [MIT License](LICENSE).
+
+---
+*Developed by Aarav & the Open-Source Community*

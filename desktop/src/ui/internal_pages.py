@@ -1,3 +1,10 @@
+"""
+Khoj Browser — Internal Pages
+==============================
+
+Core logic and implementation for Internal Pages features.
+"""
+
 # internal_pages.py (COMPLETELY FIXED)
 from PyQt5.QtWidgets import *
 from PyQt5.QtWebEngineWidgets import QWebEngineView
