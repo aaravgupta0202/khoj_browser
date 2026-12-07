@@ -66,61 +66,28 @@ class AISidebar(QWidget):
         self.setMaximumWidth(450)
 
         # ── Stylesheet ────────────────────────────────────────────────────
-        self.setStyleSheet("""
-            AISidebar {
-                background: #0d0d1a;
-                border-left: 1px solid rgba(255,255,255,0.06);
-            }
-            QTextBrowser {
-                background: transparent;
-                border: none;
-                color: #e0e0f0;
-                font-family: 'Segoe UI', sans-serif;
-                font-size: 13px;
-                padding: 10px;
-            }
-            QLineEdit {
-                background: rgba(255,255,255,0.06);
-                border: 1.5px solid rgba(255,255,255,0.1);
-                border-radius: 14px;
-                color: #fff;
-                padding: 10px 15px;
-                font-size: 13px;
-            }
-            QLineEdit:focus {
-                border-color: #7c6af7;
-                background: rgba(124,106,247,0.1);
-            }
-            QPushButton#closeBtn {
-                background: transparent;
-                border: none;
-                color: #888;
-                font-size: 16px;
-                font-weight: bold;
-                border-radius: 12px;
-            }
-            QPushButton#closeBtn:hover {
-                background: rgba(255,255,255,0.1);
-                color: #eee;
-            }
-        """)
+        self.update_accent("#7c6af7")
 
         # ── Layout ────────────────────────────────────────────────────────
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(10, 10, 10, 14)
+        lay.setContentsMargins(14, 14, 14, 20)
         lay.setSpacing(10)
 
         # Header with title and close button
         hdr = QHBoxLayout()
-        title = QLabel("✦ Khoj AI")
+        title_icon = QLabel()
+        from main import _qicon
+        title_icon.setPixmap(_qicon("sparkle", 18).pixmap(18, 18))
+        title = QLabel("Khoj AI")
         title.setStyleSheet(
-            "font-size: 16px; font-weight: 600; color: #a78bfa;"
+            "font-size: 18px; font-weight: 600; font-family: 'Outfit', sans-serif; color: #a78bfa;"
         )
         self.close_btn = QPushButton("✕")
         self.close_btn.setObjectName("closeBtn")
-        self.close_btn.setFixedSize(24, 24)
+        self.close_btn.setFixedSize(28, 28)
         self.close_btn.setCursor(Qt.PointingHandCursor)
         self.close_btn.clicked.connect(self.close_requested.emit)
+        hdr.addWidget(title_icon)
         hdr.addWidget(title)
         hdr.addStretch()
         hdr.addWidget(self.close_btn)
@@ -130,6 +97,43 @@ class AISidebar(QWidget):
         self.chat_display = QTextBrowser()
         self.chat_display.setOpenExternalLinks(True)
         lay.addWidget(self.chat_display, 1)
+
+        # Quick Actions
+        actions_lay = QHBoxLayout()
+        actions_lay.setSpacing(6)
+        
+        from main import _qicon
+        
+        btn_sum = QPushButton()
+        btn_sum.setIcon(_qicon("sparkle", 16))
+        btn_sum.setToolTip("Summarize")
+        btn_sum.setObjectName("quickAction")
+        btn_sum.clicked.connect(lambda: self._quick_action("Summarize this page"))
+        actions_lay.addWidget(btn_sum)
+
+        btn_exp = QPushButton()
+        btn_exp.setIcon(_qicon("search", 16))
+        btn_exp.setToolTip("Explain")
+        btn_exp.setObjectName("quickAction")
+        btn_exp.clicked.connect(lambda: self._quick_action("Explain this page"))
+        actions_lay.addWidget(btn_exp)
+
+        btn_trans = QPushButton()
+        btn_trans.setIcon(_qicon("layers", 16))
+        btn_trans.setToolTip("Translate")
+        btn_trans.setObjectName("quickAction")
+        btn_trans.clicked.connect(lambda: self._quick_action("Translate this page to English"))
+        actions_lay.addWidget(btn_trans)
+
+        btn_rew = QPushButton()
+        btn_rew.setIcon(_qicon("pen", 16))
+        btn_rew.setToolTip("Rewrite")
+        btn_rew.setObjectName("quickAction")
+        btn_rew.clicked.connect(lambda: self._quick_action("Rewrite this text professionally"))
+        actions_lay.addWidget(btn_rew)
+        
+        actions_lay.addStretch()
+        lay.addLayout(actions_lay)
 
         # Input field
         self.inp = QLineEdit()
@@ -143,6 +147,62 @@ class AISidebar(QWidget):
             "Khoj AI</div>"
             "<div style='color:#bbb;'>Hello! How can I help you today?</div>"
         )
+
+    def update_accent(self, acc: str):
+        r, g, b = int(acc[1:3], 16), int(acc[3:5], 16), int(acc[5:7], 16)
+        self.setStyleSheet(f"""
+            AISidebar {{
+                background: #0b0b16;
+                border-left: 1px solid rgba(255,255,255,0.06);
+            }}
+            QTextBrowser {{
+                background: transparent;
+                border: none;
+                color: #e0e0f0;
+                font-family: 'Inter', sans-serif;
+                font-size: 14px;
+                padding: 10px;
+            }}
+            QLineEdit {{
+                background: rgba(255,255,255,0.06);
+                border: 1.5px solid rgba(255,255,255,0.1);
+                border-radius: 14px;
+                color: #fff;
+                padding: 12px 15px;
+                font-size: 14px;
+                font-family: 'Inter', sans-serif;
+            }}
+            QLineEdit:focus {{
+                border-color: {acc};
+                background: rgba({r},{g},{b},0.1);
+            }}
+            QPushButton#closeBtn {{
+                background: transparent;
+                border: none;
+                color: #888;
+                font-size: 16px;
+                font-weight: bold;
+                border-radius: 12px;
+            }}
+            QPushButton#closeBtn:hover {{
+                background: rgba(255,255,255,0.1);
+                color: #fff;
+            }}
+            QPushButton#quickAction {{
+                background: rgba(255,255,255,0.05);
+                border: 1px solid rgba(255,255,255,0.1);
+                border-radius: 6px;
+                padding: 6px;
+            }}
+            QPushButton#quickAction:hover {{
+                background: rgba(255,255,255,0.1);
+                border-color: rgba(255,255,255,0.2);
+            }}
+        """)
+
+    def _quick_action(self, prompt: str):
+        self.inp.setText(prompt)
+        self._send()
 
     def prompt_ai(self, text: str):
         self.inp.setText(text)

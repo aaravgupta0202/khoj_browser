@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Khoj Performance Monitor</title>
+  <link href="../css/settings.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+    body {
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
+            min-height: 100vh;
+
+      
+      
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 800px;
+      padding: 40px 20px;
+    }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    p.subtitle {
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .metric-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .metric-card h3 {
+      font-family: 'Outfit', sans-serif;
+      margin: 0 0 12px 0;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+    .metric-value {
+      font-size: 2.5rem;
+      font-weight: 600;
+      color: var(--acc);
+      font-family: monospace;
+    }
+    .metric-sub {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    
+    .diagnostics-section {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .diagnostics-section h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.2rem;
+      margin: 0 0 16px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 8px;
+    }
+    .process-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: monospace;
+    }
+    .process-list th, .process-list td {
+      padding: 8px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .process-list th {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .refresh-btn {
+      background: var(--acc);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      margin-top: 16px;
+      transition: opacity 0.2s;
+    }
+    .refresh-btn:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Performance Monitor</h1>
+    <p class="subtitle">Real-time resource utilization and internal diagnostics.</p>
+    
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <h3>CPU Usage</h3>
+        <div class="metric-value" id="cpu-val">--%</div>
+        <div class="metric-sub">Browser Process</div>
+      </div>
+      <div class="metric-card">
+        <h3>Memory Footprint</h3>
+        <div class="metric-value" id="mem-val">-- MB</div>
+        <div class="metric-sub" id="mem-sub">Total RAM: -- GB</div>
+      </div>
+    </div>
+
+    <div class="diagnostics-section">
+      <h2>System Diagnostics</h2>
+      <table class="process-list">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody id="diag-body">
+          <tr>
+            <td>Loading...</td>
+            <td>--</td>
+          </tr>
+        </tbody>
+      </table>
+      <button class="refresh-btn" onclick="requestUpdate()">Refresh Now</button>
+    </div>
+  </div>
+
+  <script>
+    function updateMetrics(data) {
+      document.getElementById('cpu-val').innerText = data.cpu_percent + '%';
+      document.getElementById('mem-val').innerText = data.memory_mb + ' MB';
+      document.getElementById('mem-sub').innerText = 'Total System RAM: ' + data.total_ram_gb + ' GB';
+      
+      const tbody = document.getElementById('diag-body');
+      tbody.innerHTML = '';
+      
+      const addRow = (k, v) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${k}</td><td>${v}</td>`;
+        tbody.appendChild(tr);
+      };
+      
+      addRow("OS Name", data.os_name);
+      addRow("Python Version", data.python_version);
+      addRow("Logical Cores", data.cpu_count);
+      addRow("System Uptime", data.uptime);
+      addRow("Disk Usage", data.disk_percent + "%");
+    }
+
+    window.refreshData = function(dataStr) {
+      try {
+        const data = JSON.parse(dataStr);
+        updateMetrics(data);
+      } catch(e) {}
+    };
+
+    function requestUpdate() {
+      if (window._khoj && window._khoj.request_update) {
+        window._khoj.request_update();
+      }
+    }
+
+    // Auto-refresh every 2 seconds
+    setInterval(requestUpdate, 2000);
+  </script>
+</body>
+</html>

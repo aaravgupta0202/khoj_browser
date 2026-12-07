@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Khoj Flags</title>
+  <link href="../css/settings.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+    body {
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
+            min-height: 100vh;
+
+      
+      
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 800px;
+      padding: 40px 20px;
+    }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    .warning {
+      background: rgba(255, 60, 60, 0.1);
+      border: 1px solid rgba(255, 60, 60, 0.2);
+      color: #ff5555;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+      font-weight: 500;
+    }
+    .search-box {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-size: 1rem;
+      margin-bottom: 32px;
+      outline: none;
+    }
+    .search-box:focus {
+      border-color: var(--acc);
+    }
+    .flag-item {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      transition: all 0.2s ease;
+    }
+    .flag-item:hover {
+      background: var(--glass-hover);
+    }
+    .flag-info h3 {
+      margin: 0 0 4px 0;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.1rem;
+    }
+    .flag-info p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      max-width: 600px;
+    }
+    .flag-id {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: monospace;
+      background: rgba(255,255,255,0.05);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      color: var(--acc);
+    }
+    select {
+      background: rgba(0,0,0,0.2);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      padding: 8px 12px;
+      border-radius: 6px;
+      outline: none;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    select:focus {
+      border-color: var(--acc);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiments</h1>
+    <div class="warning">
+      WARNING: EXPERIMENTAL FEATURES AHEAD! By enabling these features, you could lose browser data or compromise your security or privacy.
+    </div>
+    
+    <input type="text" class="search-box" id="search" placeholder="Search flags..." oninput="filterFlags()">
+    
+    <div id="flagsList">
+      <!-- Flags will be generated here -->
+    </div>
+  </div>
+
+  <script>
+    const EXPERIMENTS = [
+      {
+        id: "enable-developer-mode",
+        title: "Developer Mode",
+        desc: "Enables advanced developer options, experimental extension APIs, and raw console logs.",
+        key: "developer_mode",
+        options: ["Default", "Enabled", "Disabled"]
+      },
+      {
+        id: "hardware-acceleration",
+        title: "Hardware Acceleration",
+        desc: "Forces hardware acceleration for 2D canvas, WebGL, and UI composition.",
+        key: "hw_acceleration",
+        options: ["Default", "Force Enabled", "Disabled"]
+      },
+      {
+        id: "smooth-scrolling-v2",
+        title: "Experimental Smooth Scrolling",
+        desc: "Use a new animation curve for page scrolling.",
+        key: "smooth_scroll_v2",
+        options: ["Default", "Enabled", "Disabled"]
+      },
+      {
+        id: "memory-saver-aggressive",
+        title: "Aggressive Memory Saver",
+        desc: "Discards inactive tabs after 1 minute of inactivity instead of 5 minutes.",
+        key: "memory_saver_aggressive",
+        options: ["Default", "Enabled", "Disabled"]
+      }
+    ];
+
+    function renderFlags() {
+      const list = document.getElementById('flagsList');
+      list.innerHTML = '';
+      
+      const savedFlags = window.KHOJ_DATA || {};
+
+      EXPERIMENTS.forEach(exp => {
+        const div = document.createElement('div');
+        div.className = 'flag-item';
+        div.dataset.title = exp.title.toLowerCase();
+        div.dataset.desc = exp.desc.toLowerCase();
+        
+        let currentVal = savedFlags[exp.key] || "Default";
+        
+        let selectHtml = `<select onchange="window.khojSave('flags', '${exp.key}', this.value)">`;
+        exp.options.forEach(opt => {
+          const selected = opt === currentVal ? "selected" : "";
+          selectHtml += `<option value="${opt}" ${selected}>${opt}</option>`;
+        });
+        selectHtml += `</select>`;
+
+        div.innerHTML = `
+          <div class="flag-info">
+            <h3>${exp.title}</h3>
+            <p>${exp.desc}</p>
+            <div class="flag-id">#${exp.id}</div>
+          </div>
+          <div class="flag-control">
+            ${selectHtml}
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function filterFlags() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const items = document.querySelectorAll('.flag-item');
+      items.forEach(item => {
+        if (item.dataset.title.includes(q) || item.dataset.desc.includes(q)) {
+          item.style.display = 'flex';
+        } else {
+          item.style.display = 'none';
+        }
+      });
+    }
+
+    window.refreshData = function(dataStr) {
+      try {
+        window.KHOJ_DATA = JSON.parse(dataStr);
+        renderFlags();
+      } catch(e) {}
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderFlags();
+    });
+  </script>
+</body>
+</html>

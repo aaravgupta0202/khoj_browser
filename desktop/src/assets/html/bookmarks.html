@@ -5,6 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bookmarks - Khoj Browser</title>
     <style>
+
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -13,8 +36,15 @@
         }
         
         body {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: #fff;
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
+            min-height: 100vh;
+
+            
+            
             min-height: 100vh;
             padding: 40px 20px;
         }

@@ -1,306 +1,927 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Settings - Khoj Browser</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
+  <meta charset="utf-8">
+  <title>Settings</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
         }
-        
-        body {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: #fff;
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+
+body {
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
             min-height: 100vh;
-            padding: 40px 20px;
-        }
-        
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-        
-        .header {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-        
-        .title {
-            font-size: 3rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, #ff6f3c 0%, #ff9c7a 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 10px;
-        }
-        
-        .subtitle {
-            font-size: 1.2rem;
-            opacity: 0.8;
-        }
-        
-        .settings-section {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            padding: 25px;
-            margin-bottom: 20px;
-            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-        }
-        
-        .section-title {
-            font-size: 1.5rem;
-            margin-bottom: 20px;
-            color: #ff9c7a;
-            border-bottom: 2px solid rgba(255, 111, 60, 0.3);
-            padding-bottom: 10px;
-        }
-        
-        .setting-item {
-            display: flex;
-            justify-content: between;
-            align-items: center;
-            padding: 15px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        .setting-item:last-child {
-            border-bottom: none;
-        }
-        
-        .setting-label {
-            flex: 1;
-        }
-        
-        .setting-control {
-            flex-shrink: 0;
-        }
-        
-        select, input[type="text"] {
-            padding: 8px 12px;
-            border: none;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.15);
-            color: white;
-            min-width: 200px;
-        }
-        
-        .checkbox {
-            width: 20px;
-            height: 20px;
-            cursor: pointer;
-        }
-        
-        .btn {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 8px;
-            background: rgba(255, 111, 60, 0.3);
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            margin-right: 10px;
-        }
-        
-        .btn:hover {
-            background: rgba(255, 111, 60, 0.5);
-        }
-        
-        .btn-danger {
-            background: rgba(255, 0, 0, 0.3);
-        }
-        
-        .btn-danger:hover {
-            background: rgba(255, 0, 0, 0.5);
-        }
-        
-        .actions {
-            display: flex;
-            gap: 10px;
-            justify-content: center;
-            margin-top: 30px;
-        }
-        
-        .color-options {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        
-        .color-option {
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            cursor: pointer;
-            border: 2px solid transparent;
-            transition: all 0.3s ease;
-        }
-        
-        .color-option:hover {
-            transform: scale(1.1);
-        }
-        
-        .color-option.selected {
-            border-color: white;
-        }
-    </style>
+
+  margin: 0;
+  padding: 0;
+  
+  background-size: 200% 200%;
+  animation: bg-animate 15s ease infinite;
+  
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+@keyframes bg-animate {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Glassmorphism Top Navigation */
+.top-nav {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  background: var(--panel-bg);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  border-bottom: 1px solid var(--panel-border);
+  z-index: 10;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  width: calc(var(--nav-width) - 24px);
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.search-container {
+  flex: 1;
+  max-width: 500px;
+  position: relative;
+  margin-left: 20px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+}
+
+#searchInput {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 12px 16px 12px 46px;
+  color: var(--text-primary);
+  font-size: 15px;
+  outline: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-sizing: border-box;
+}
+
+#searchInput:focus {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(124, 106, 247, 0.15);
+}
+
+#searchInput::placeholder {
+  color: var(--text-secondary);
+}
+
+/* Main Layout */
+.layout-main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Glassmorphism Sidebar */
+.sidebar {
+  width: var(--nav-width);
+  background: var(--panel-bg);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  padding: 32px 16px;
+  border-right: 1px solid var(--panel-border);
+  overflow-y: auto;
+}
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 10px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  transition: all 0.25s ease;
+}
+
+.sidebar a:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  transform: translateX(4px);
+}
+
+.sidebar a.active {
+  background: rgba(124, 106, 247, 0.15);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Content Area */
+.content {
+  flex: 1;
+  padding: 40px 80px;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  position: relative;
+}
+
+/* Setting Sections */
+.settings-section {
+  max-width: 760px;
+  margin: 0 auto 56px auto;
+  animation: fade-in-up 0.5s ease backwards;
+}
+
+.settings-section:nth-child(1) { animation-delay: 0.05s; }
+.settings-section:nth-child(2) { animation-delay: 0.1s; }
+.settings-section:nth-child(3) { animation-delay: 0.15s; }
+.settings-section:nth-child(4) { animation-delay: 0.2s; }
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.settings-section h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+  letter-spacing: -0.01em;
+}
+
+.settings-card {
+  background: var(--panel-bg);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s ease;
+}
+
+.setting-row:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.setting-row:last-child {
+  border-bottom: none;
+}
+
+.setting-info {
+  flex: 1;
+  padding-right: 32px;
+}
+
+.setting-title {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: var(--text-primary);
+}
+
+.setting-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.setting-control {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+/* Form Controls */
+select, input[type="text"] {
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+select {
+  padding-right: 36px;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%239999b3%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px top 50%;
+  background-size: 10px auto;
+}
+
+select:hover, input[type="text"]:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+select:focus, input[type="text"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(124, 106, 247, 0.2);
+}
+
+/* Buttons */
+.btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.btn-danger {
+  color: #ff5e5e;
+  background: rgba(255, 94, 94, 0.1);
+  border-color: rgba(255, 94, 94, 0.2);
+}
+
+.btn-danger:hover {
+  background: rgba(255, 94, 94, 0.15);
+  border-color: rgba(255, 94, 94, 0.3);
+}
+
+/* Toggle Switch (Premium Style) */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 26px;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: var(--text-secondary);
+  transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+input:checked + .slider {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+input:checked + .slider:before {
+  transform: translateX(22px);
+  background-color: #fff;
+}
+
+/* Range Input */
+input[type=range] {
+  -webkit-appearance: none;
+  width: 140px;
+  background: transparent;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--accent);
+  cursor: pointer;
+  margin-top: -8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  transition: transform 0.2s ease;
+}
+input[type=range]::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+input[type=range]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 4px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+}
+.range-val {
+  min-width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* Color Picker Premium */
+.color-picker-wrapper {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  border: 2px solid rgba(255,255,255,0.2);
+  transition: transform 0.2s ease;
+}
+.color-picker-wrapper:hover {
+  transform: scale(1.05);
+  border-color: rgba(255,255,255,0.5);
+}
+input[type="color"] {
+  -webkit-appearance: none;
+  border: none;
+  width: 200%;
+  height: 200%;
+  padding: 0;
+  margin: -50%;
+  cursor: pointer;
+}
+
+/* Scrollbar customization */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+  </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1 class="title">Settings</h1>
-            <p class="subtitle">Customize your browsing experience</p>
-        </div>
-        
-        <div class="settings-section">
-            <h2 class="section-title">Appearance</h2>
-            
-            <div class="setting-item">
-                <div class="setting-label">
-                    <strong>Theme</strong>
-                    <p>Choose your preferred theme</p>
-                </div>
-                <div class="setting-control">
-                    <select id="themeSelect" onchange="updateSetting('theme', this.value)">
-                        <option value="dark">Dark</option>
-                        <option value="light">Light</option>
-                        <option value="auto">Auto</option>
-                    </select>
-                </div>
-            </div>
-            
-            <div class="setting-item">
-                <div class="setting-label">
-                    <strong>Ribbon Color</strong>
-                    <p>Customize the browser ribbon color</p>
-                </div>
-                <div class="setting-control">
-                    <div class="color-options">
-                        <div class="color-option selected" style="background: #ff0000;" onclick="selectColor('#ff0000')"></div>
-                        <div class="color-option" style="background: #ff6f3c;" onclick="selectColor('#ff6f3c')"></div>
-                        <div class="color-option" style="background: #4CAF50;" onclick="selectColor('#4CAF50')"></div>
-                        <div class="color-option" style="background: #2196F3;" onclick="selectColor('#2196F3')"></div>
-                        <div class="color-option" style="background: #9C27B0;" onclick="selectColor('#9C27B0')"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="settings-section">
-            <h2 class="section-title">General</h2>
-            
-            <div class="setting-item">
-                <div class="setting-label">
-                    <strong>Home Page</strong>
-                    <p>Set your default home page</p>
-                </div>
-                <div class="setting-control">
-                    <input type="text" id="homePage" placeholder="khoj://newtab" onchange="updateSetting('home_page', this.value)">
-                </div>
-            </div>
-            
-            <div class="setting-item">
-                <div class="setting-label">
-                    <strong>Search Engine</strong>
-                    <p>Choose your default search engine</p>
-                </div>
-                <div class="setting-control">
-                    <select id="searchEngine" onchange="updateSetting('search_engine', this.value)">
-                        <option value="google">Google</option>
-                        <option value="bing">Bing</option>
-                        <option value="duckduckgo">DuckDuckGo</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-        
-        <div class="settings-section">
-            <h2 class="section-title">Privacy & Security</h2>
-            
-            <div class="setting-item">
-                <div class="setting-label">
-                    <strong>Save Browsing History</strong>
-                    <p>Remember your browsing history</p>
-                </div>
-                <div class="setting-control">
-                    <input type="checkbox" id="saveHistory" class="checkbox" onchange="updateSetting('save_history', this.checked)">
-                </div>
-            </div>
-            
-            <div class="setting-item">
-                <div class="setting-label">
-                    <strong>Block Ads</strong>
-                    <p>Block intrusive advertisements</p>
-                </div>
-                <div class="setting-control">
-                    <input type="checkbox" id="blockAds" class="checkbox" onchange="updateSetting('block_ads', this.checked)">
-                </div>
-            </div>
-        </div>
-        
-        <div class="actions">
-            <button class="btn" onclick="saveSettings()">Save Settings</button>
-            <button class="btn btn-danger" onclick="resetSettings()">Reset to Defaults</button>
-            <button class="btn" onclick="goBack()">Back to Browser</button>
-        </div>
+  <!-- Top Navigation / Search -->
+  <header class="top-nav">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      <span>Settings</span>
     </div>
+    <div class="search-container">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Search settings...">
+    </div>
+  </header>
 
-    <script>
-        // Load current settings
-        function loadSettings() {
-            const settings = window.settingsData || {};
-            
-            // Set form values from settings
-            document.getElementById('themeSelect').value = settings.theme || 'dark';
-            document.getElementById('homePage').value = settings.home_page || 'khoj://newtab';
-            document.getElementById('searchEngine').value = settings.search_engine || 'google';
-            document.getElementById('saveHistory').checked = settings.save_history !== false;
-            document.getElementById('blockAds').checked = settings.block_ads || false;
+  <div class="layout-main">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a href="#general" class="active">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        General
+      </a>
+      <a href="#appearance">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        Appearance
+      </a>
+      <a href="#privacy">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Privacy & Security
+      </a>
+      <a href="#passwords">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        Passwords
+      </a>
+      <a href="#downloads">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Downloads
+      </a>
+      <a href="#performance">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Performance
+      </a>
+      <a href="#reset" style="margin-top: 20px; color: #ff5e5e;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset Settings
+      </a>
+    </aside>
+
+    <!-- Content Area -->
+    <main class="content" id="settingsContainer">
+      
+      <section id="general" class="settings-section">
+        <h2>General</h2>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Home Page</div>
+              <div class="setting-desc">Set the page that opens when you create a new tab</div>
+            </div>
+            <div class="setting-control">
+              <input type="text" data-section="home" data-key="home_page" placeholder="khoj://newtab" style="width: 200px;">
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Search Engine</div>
+              <div class="setting-desc">Search engine used in the address bar</div>
+            </div>
+            <div class="setting-control">
+              <select data-section="browser" data-key="search_engine">
+                <option value="google">Google</option>
+                <option value="duckduckgo">DuckDuckGo</option>
+                <option value="bing">Bing</option>
+                <option value="brave">Brave</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="appearance" class="settings-section">
+        <h2>Appearance</h2>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Theme</div>
+              <div class="setting-desc">Choose between light, dark, or system default</div>
+            </div>
+            <div class="setting-control">
+              <select data-section="appearance" data-key="theme">
+                <option value="System">System Default</option>
+                <option value="Light">Light</option>
+                <option value="Dark">Dark</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Accent Color</div>
+              <div class="setting-desc">The primary color used across the browser UI elements</div>
+            </div>
+            <div class="setting-control">
+              <div class="color-picker-wrapper">
+                <input type="color" data-section="appearance" data-key="accent" value="#7c6af7">
+              </div>
+            </div>
+          </div>
+          
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">New Tab Background</div>
+              <div class="setting-desc">Choose what type of background to show on the New Tab page</div>
+            </div>
+            <div class="setting-control">
+              <select data-section="home" data-key="bg_type" id="bg_type_select">
+                <option value="gradient">Gradient</option>
+                <option value="color">Solid Color</option>
+                <option value="image">Image</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row" id="row_bg_color">
+            <div class="setting-info">
+              <div class="setting-title">New Tab Solid Color</div>
+              <div class="setting-desc">Select a solid color background</div>
+            </div>
+            <div class="setting-control">
+              <input type="color" data-section="home" data-key="bg_color" value="#0f0f13">
+            </div>
+          </div>
+
+          <div class="setting-row" id="row_bg_gradient" style="display:none;">
+            <div class="setting-info">
+              <div class="setting-title">New Tab Gradient</div>
+              <div class="setting-desc">CSS linear-gradient value</div>
+            </div>
+            <div class="setting-control">
+              <input type="text" data-section="home" data-key="bg_gradient" placeholder="135deg, #0b0b16 0%, #110a24 100%">
+            </div>
+          </div>
+
+          <div class="setting-row" id="row_bg_img">
+            <div class="setting-info">
+              <div class="setting-title">New Tab Image</div>
+              <div class="setting-desc">Upload a custom background image</div>
+            </div>
+            <div class="setting-control">
+              <button class="btn" onclick="if(window.khojAct) window.khojAct('upload_bg'); else alert('Action not available');">Upload</button>
+              <button class="btn" onclick="window.khojSave('home', 'bg_img', '')">Clear</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Show Bookmarks Bar</div>
+              <div class="setting-desc">Display the bookmarks bar below the address bar</div>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" data-section="appearance" data-key="show_bookmarks_bar">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Font Size</div>
+              <div class="setting-desc">Adjust the global UI font size</div>
+            </div>
+            <div class="setting-control">
+              <input type="range" min="10" max="24" data-section="appearance" data-key="font_size">
+              <span class="range-val" id="val_font_size">14px</span>
+            </div>
+          </div>
+          
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">UI Scale (Accessibility)</div>
+              <div class="setting-desc">Scale the entire interface</div>
+            </div>
+            <div class="setting-control">
+              <input type="range" min="0.5" max="2.0" step="0.1" data-section="appearance" data-key="text_scale">
+              <span class="range-val" id="val_text_scale">1.0</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy" class="settings-section">
+        <h2>Privacy & Security</h2>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Save Browsing History</div>
+              <div class="setting-desc">Remember the sites you visit for easier access later</div>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" data-section="privacy" data-key="save_history">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Do Not Track</div>
+              <div class="setting-desc">Send a "Do Not Track" request with your browsing traffic</div>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" data-section="privacy" data-key="do_not_track">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Adblocker</div>
+              <div class="setting-desc">Block intrusive ads and trackers automatically</div>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" data-section="privacy" data-key="block_ads">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="passwords" class="settings-section">
+        <h2>Passwords</h2>
+        <div class="settings-card" id="passwordsList">
+          <div class="setting-row">
+            <div class="setting-info" style="width: 100%; text-align: center; color: var(--text-secondary); padding: 20px;">
+              Loading passwords...
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="downloads" class="settings-section">
+        <h2>Downloads</h2>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Always ask where to save</div>
+              <div class="setting-desc">Ask for a location before downloading a file</div>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" data-section="browser" data-key="ask_download_location">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      <section id="performance" class="settings-section">
+        <h2>Performance</h2>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Memory Saver</div>
+              <div class="setting-desc">Free up memory from inactive tabs. Tabs will reload when you click them.</div>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" data-section="browser" data-key="memory_saver">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-title">Clear cache on exit</div>
+              <div class="setting-desc">Automatically clear browser cache when closing Khoj</div>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" data-section="browser" data-key="clear_cache_on_exit">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Initialize UI with KHOJ_DATA from Python backend
+    function initData() {
+      // Initial values
+      if (window.KHOJ_DATA) {
+        loadValues(window.KHOJ_DATA);
+      }
+      
+      // Render Passwords
+      function renderPasswords() {
+        const container = document.getElementById('passwordsList');
+        if (!container) return;
+        
+        const passwords = window.KHOJ_PASSWORDS || [];
+        if (passwords.length === 0) {
+          container.innerHTML = `
+            <div class="setting-row">
+              <div class="setting-info" style="width: 100%; text-align: center; color: var(--text-secondary); padding: 20px;">
+                No passwords saved.
+              </div>
+            </div>
+          `;
+          return;
         }
         
-        function updateSetting(key, value) {
-            // Settings are saved when user clicks "Save Settings"
-            console.log(`Setting updated: ${key} = ${value}`);
+        container.innerHTML = '';
+        passwords.forEach((pw, idx) => {
+          const row = document.createElement('div');
+          row.className = 'setting-row';
+          row.innerHTML = `
+            <div class="setting-info">
+              <div class="setting-title">${pw.host}</div>
+              <div class="setting-desc">${pw.username || '(no username)'}</div>
+            </div>
+            <div class="setting-control" style="display: flex; gap: 10px; align-items: center;">
+              <input type="password" value="${pw.password}" readonly style="background: transparent; border: none; color: var(--text-secondary); outline: none; width: 100px;">
+              <button onclick="this.previousElementSibling.type = this.previousElementSibling.type === 'password' ? 'text' : 'password'" style="background: rgba(255,255,255,0.1); border: none; color: white; padding: 4px 8px; border-radius: 4px; cursor: pointer;">Show</button>
+              <button onclick="if(confirm('Delete password for ${pw.host}?')) { window.khojDeletePassword('${pw.host}'); this.closest('.setting-row').remove(); }" style="background: #ff5e5e44; border: none; color: #ff5e5e; padding: 4px 8px; border-radius: 4px; cursor: pointer;">Delete</button>
+            </div>
+          `;
+          container.appendChild(row);
+        });
+      }
+      
+      if (window.KHOJ_PASSWORDS) {
+        renderPasswords();
+      };
+      
+      if (!window.KHOJ_DATA) {
+        window.KHOJ_DATA = {};
+      }
+      
+      const data = window.KHOJ_DATA;
+      
+      document.querySelectorAll('[data-section]').forEach(el => {
+        const sec = el.getAttribute('data-section');
+        const key = el.getAttribute('data-key');
+        
+        // Handle nested or missing data gracefully
+        if (data[sec] && data[sec][key] !== undefined) {
+          const val = data[sec][key];
+          if (el.type === 'checkbox') {
+            el.checked = !!val;
+          } else {
+            el.value = val;
+          }
+          
+          if (el.type === 'range') {
+            const span = document.getElementById('val_' + key);
+            if (span) span.textContent = val + (key.includes('size') ? 'px' : '');
+          }
         }
         
-        function selectColor(color) {
-            // Update selected color
-            document.querySelectorAll('.color-option').forEach(opt => {
-                opt.classList.remove('selected');
-            });
-            event.target.classList.add('selected');
-            updateSetting('ribbon_color', color);
+        // Listen for changes
+        el.addEventListener('input', (e) => {
+          let newVal = el.type === 'checkbox' ? el.checked : el.value;
+          
+          if (el.type === 'range') {
+            const span = document.getElementById('val_' + key);
+            if (span) span.textContent = newVal + (key.includes('size') ? 'px' : '');
+            newVal = parseInt(newVal);
+          }
+          
+          // Dynamic accent color application to --accent var for instant feedback
+          if (key === 'accent') {
+            document.documentElement.style.setProperty('--accent', newVal);
+          } else if (key === 'text_scale') {
+            document.documentElement.style.setProperty('--text-scale', newVal);
+          }
+          
+          if (window.khojSave) {
+            window.khojSave(sec, key, newVal);
+          }
+        });
+      });
+
+      // Special logic for background type toggle visibility
+      const bgSelect = document.getElementById('bg_type_select');
+      const updateBgFields = () => {
+        const val = bgSelect.value;
+        document.getElementById('row_bg_color').style.display = val === 'color' ? 'flex' : 'none';
+        document.getElementById('row_bg_gradient').style.display = val === 'gradient' ? 'flex' : 'none';
+        document.getElementById('row_bg_img').style.display = val === 'image' ? 'flex' : 'none';
+      };
+      if(bgSelect) {
+        bgSelect.addEventListener('change', updateBgFields);
+        updateBgFields();
+      }
+    }
+
+    // Sidebar Navigation
+    const links = document.querySelectorAll('.sidebar a');
+    const sections = document.querySelectorAll('.settings-section');
+    const container = document.getElementById('settingsContainer');
+    
+    links.forEach(link => {
+      link.addEventListener('click', (e) => {
+        const href = link.getAttribute('href');
+        
+        if(href === '#reset') {
+          e.preventDefault();
+          if(confirm('Are you sure you want to reset all settings to defaults?')) {
+            window.location.href = 'khoj://reset-settings';
+          }
+          return;
+        }
+
+        e.preventDefault();
+        const targetId = href.substring(1);
+        const targetSection = document.getElementById(targetId);
+        
+        if (targetSection) {
+          targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         
-        function saveSettings() {
-            const settings = {
-                theme: document.getElementById('themeSelect').value,
-                home_page: document.getElementById('homePage').value,
-                search_engine: document.getElementById('searchEngine').value,
-                save_history: document.getElementById('saveHistory').checked,
-                block_ads: document.getElementById('blockAds').checked,
-                ribbon_color: document.querySelector('.color-option.selected').style.background
-            };
-            
-            // Send settings to Python
-            window.location.href = `khoj://save-settings/${encodeURIComponent(JSON.stringify(settings))}`;
+        links.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+
+    // Update active link on scroll
+    container.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(sec => {
+        const secTop = sec.offsetTop;
+        if (container.scrollTop >= secTop - 100) {
+          current = sec.getAttribute('id');
         }
-        
-        function resetSettings() {
-            if (confirm('Are you sure you want to reset all settings to defaults?')) {
-                window.location.href = 'khoj://reset-settings';
-            }
+      });
+
+      links.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href').substring(1) === current) {
+          link.classList.add('active');
         }
+      });
+    });
+
+    // Search functionality
+    const searchInput = document.getElementById('searchInput');
+    
+    searchInput.addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase();
+      
+      sections.forEach(sec => {
+        let hasVisible = false;
+        sec.querySelectorAll('.setting-row').forEach(row => {
+          const text = row.innerText.toLowerCase();
+          if (text.includes(query)) {
+            row.style.display = 'flex';
+            hasVisible = true;
+          } else {
+            row.style.display = 'none';
+          }
+        });
         
-        function goBack() {
-            window.location.href = 'khoj://newtab';
-        }
-        
-        // Load settings when page loads
-        loadSettings();
-    </script>
+        // Hide entire section if no matches
+        sec.style.display = hasVisible ? 'block' : 'none';
+      });
+    });
+
+    // Check if initial accent color is available and apply
+    if (window.KHOJ_DATA && window.KHOJ_DATA.appearance && window.KHOJ_DATA.appearance.accent) {
+      document.documentElement.style.setProperty('--accent', window.KHOJ_DATA.appearance.accent);
+    }
+
+    // Initialize once DOM is ready
+    document.addEventListener('DOMContentLoaded', initData);
+  </script>
 </body>
 </html>

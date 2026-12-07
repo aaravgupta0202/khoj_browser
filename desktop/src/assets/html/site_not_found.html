@@ -7,11 +7,41 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
+            min-height: 100vh;
+
             font-family: 'Inter', sans-serif;
-            background: #0b0b16;
-            color: #e2e2ef;
+            
+            
             min-height: 100vh;
             display: flex; justify-content: center; align-items: center;
             padding: 20px;

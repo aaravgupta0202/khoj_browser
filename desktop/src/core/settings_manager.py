@@ -100,6 +100,15 @@ DEFAULTS: dict[str, dict] = {
         "category": "technology",
         "country": "in",
     },
+    "dashboard": {
+        "enabled_widgets": ["weather", "bookmarks", "notes", "news", "sports"],
+    },
+    "sidebar": {
+        "enabled_apps": [
+            {"id": "chatgpt", "title": "ChatGPT", "icon": "message-square", "url": "https://chatgpt.com/"},
+            {"id": "whatsapp", "title": "WhatsApp", "icon": "message-circle", "url": "https://web.whatsapp.com/"}
+        ]
+    },
     "home": {
         "show_quick_links": True,
         "show_bookmarks": True,
@@ -143,7 +152,43 @@ class SettingsManager:
 
     def __init__(self, data_file: Path = None):
         self._file = data_file
-        self._data = self._load()
+        self._db_path = self._file.with_suffix(".db") if self._file else None
+        self._data = {}
+        self._init_db()
+        self._load()
+
+    def _init_db(self):
+        if not self._db_path:
+            return
+        self._db_path.parent.mkdir(parents=True, exist_ok=True)
+        import sqlite3
+        with sqlite3.connect(self._db_path) as conn:
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS settings (
+                    section TEXT,
+                    key TEXT,
+                    value TEXT,
+                    PRIMARY KEY (section, key)
+                )
+            ''')
+            # Migrate JSON to DB if JSON exists and DB is empty
+            if self._file and self._file.exists() and self._file.suffix == '.json':
+                try:
+                    c = conn.cursor()
+                    c.execute("SELECT COUNT(*) FROM settings")
+                    if c.fetchone()[0] == 0:
+                        import json
+                        saved = json.loads(self._file.read_text())
+                        for sec, vals in saved.items():
+                            for k, v in vals.items():
+                                conn.execute(
+                                    "INSERT INTO settings (section, key, value) VALUES (?, ?, ?)",
+                                    (sec, k, json.dumps(v))
+                                )
+                        # Rename the JSON file so we don't migrate again
+                        self._file.rename(self._file.with_suffix(".json.bak"))
+                except Exception:
+                    pass
 
     @property
     def data_file(self) -> Path:
@@ -153,26 +198,25 @@ class SettingsManager:
     # ── Persistence ───────────────────────────────────────────────────────
 
     def _load(self) -> dict:
-        """Load settings from disk, merging with defaults for any missing keys."""
+        """Load settings from DB into memory, merging with defaults."""
         base = {section: dict(vals) for section, vals in DEFAULTS.items()}
-        src = self._file
-        if src and src.exists():
+        if self._db_path and self._db_path.exists():
             try:
-                saved = json.loads(src.read_text())
-                for sec, vals in saved.items():
-                    base.setdefault(sec, {}).update(vals)
+                import sqlite3
+                import json
+                with sqlite3.connect(self._db_path) as conn:
+                    cursor = conn.cursor()
+                    cursor.execute("SELECT section, key, value FROM settings")
+                    for sec, k, v_str in cursor.fetchall():
+                        base.setdefault(sec, {})[k] = json.loads(v_str)
             except Exception:
-                pass  # corrupted file → fall back to defaults silently
-        return base
+                pass  # DB error -> fall back to defaults silently
+        self._data = base
+        return self._data
 
     def save(self) -> None:
-        """Persist current settings to disk."""
-        if self._file:
-            try:
-                self._file.parent.mkdir(parents=True, exist_ok=True)
-                self._file.write_text(json.dumps(self._data, indent=2))
-            except Exception:
-                pass  # best-effort; don't crash the browser
+        """Not required for SQLite as we save on set(), but kept for API compatibility."""
+        pass
 
     # ── Accessors ─────────────────────────────────────────────────────────
 
@@ -181,9 +225,19 @@ class SettingsManager:
         return self._data.get(section, {}).get(key, default)
 
     def set(self, section: str, key: str, value) -> None:
-        """Update a single setting and persist to disk immediately."""
+        """Update a single setting in memory and persist to DB immediately."""
         self._data.setdefault(section, {})[key] = value
-        self.save()
+        if self._db_path:
+            try:
+                import sqlite3
+                import json
+                with sqlite3.connect(self._db_path) as conn:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (section, key, value) VALUES (?, ?, ?)",
+                        (section, key, json.dumps(value))
+                    )
+            except Exception:
+                pass
 
     # ── API keys (loaded from .env or shell environment) ──────────────────
 

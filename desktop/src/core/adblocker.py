@@ -44,6 +44,12 @@ class KhojAdBlocker(QWebEngineUrlRequestInterceptor):
         super().__init__(parent)
         self.sm = settings_manager
         self.enabled: bool = True
+        self.https_only: bool = True
+        self.metrics = {
+            "ads_blocked": 0,
+            "trackers_blocked": 0,
+            "https_upgrades": 0
+        }
 
         # ── Blocklist ─────────────────────────────────────────────────────
         # Curated list of the most common ad-serving, analytics, and
@@ -91,6 +97,17 @@ class KhojAdBlocker(QWebEngineUrlRequestInterceptor):
             "sentry.io",
         }
         
+        # ── Malicious Domains Blocklist ───────────────────────────────────
+        self.malicious_domains: set[str] = {
+            "malware.testing.machine",
+            "phishing.example.com",
+            "evil-tracking.com",
+            "stealer.net",
+            "crypto-miner.io",
+            # Additional basic known bad domains can be added here
+        }
+        self.metrics["malicious_blocked"] = 0
+        
         self.custom_blocked_domains: set[str] = set()
         self.custom_whitelisted_domains: set[str] = set()
         self.update_rules()
@@ -99,6 +116,7 @@ class KhojAdBlocker(QWebEngineUrlRequestInterceptor):
         """Reload custom rules from SettingsManager."""
         if self.sm:
             self.enabled = self.sm.get("privacy", "adblock_enabled", True)
+            self.https_only = self.sm.get("privacy", "https_only", True)
             b = self.sm.get("privacy", "custom_blocklist", [])
             w = self.sm.get("privacy", "custom_whitelist", [])
             self.custom_blocked_domains = {d.strip().lower() for d in b if d.strip()}
@@ -107,27 +125,45 @@ class KhojAdBlocker(QWebEngineUrlRequestInterceptor):
     def interceptRequest(self, info) -> None:
         """Called by Qt for every network request. Blocks the request if
         the host matches a domain in the blocklist and is not whitelisted."""
-        if not self.enabled:
-            return
-
         url = info.requestUrl()
         host = url.host().lower()
+        scheme = url.scheme().lower()
         if not host:
+            return
+
+        # 1. HTTPS-Only Mode
+        if self.https_only and scheme == "http" and host not in ("localhost", "127.0.0.1") and not host.startswith("192.168.") and not host.startswith("10."):
+            url.setScheme("https")
+            info.redirect(url)
+            self.metrics["https_upgrades"] += 1
+            return
+
+        if not self.enabled:
             return
 
         # Check whitelist first
         for wd in self.custom_whitelisted_domains:
             if host == wd or host.endswith("." + wd):
                 return
+                
+        # Check Malicious domains first (highest priority block)
+        for md in self.malicious_domains:
+            if host == md or host.endswith("." + md):
+                info.block(True)
+                self.metrics["malicious_blocked"] += 1
+                return
 
         # Check custom blocklist
         for d in self.custom_blocked_domains:
             if host == d or host.endswith("." + d):
                 info.block(True)
+                self.metrics["ads_blocked"] += 1
                 return
 
         # Check base blocklist
         for d in self.base_blocked_domains:
             if host == d or host.endswith("." + d):
                 info.block(True)
+                # Roughly categorize as tracker or ad depending on domain, for now just increment both or one
+                self.metrics["trackers_blocked"] += 1
                 return

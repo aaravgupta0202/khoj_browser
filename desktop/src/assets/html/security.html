@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khoj Security Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        body {
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
+            min-height: 100vh;
+
+            
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .score-card {
+            background: var(--surface-color);
+            backdrop-filter: var(--panel-blur);
+            -webkit-backdrop-filter: var(--panel-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 40px;
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 8px solid var(--success);
+            box-shadow: 0 0 20px rgba(85, 255, 85, 0.2);
+        }
+
+        .score-value {
+            font-size: 48px;
+            font-weight: 600;
+        }
+
+        .score-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .score-info h2 {
+            margin: 0 0 12px 0;
+            font-size: 24px;
+        }
+        .score-info p {
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .metric-card {
+            background: var(--surface-color);
+            backdrop-filter: var(--panel-blur);
+            -webkit-backdrop-filter: var(--panel-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 600;
+        }
+
+        .metric-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .metric-danger .metric-value { color: var(--danger); }
+        .metric-warning .metric-value { color: var(--warning); }
+        .metric-success .metric-value { color: var(--accent); }
+
+        .settings-card {
+            background: var(--surface-color);
+            backdrop-filter: var(--panel-blur);
+            -webkit-backdrop-filter: var(--panel-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .settings-card h3 {
+            margin: 0 0 24px 0;
+            font-size: 18px;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .setting-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .setting-info h4 {
+            margin: 0 0 4px 0;
+            font-size: 15px;
+        }
+
+        .setting-info p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255,255,255,0.1); transition: .4s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: var(--text-secondary); transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(20px); background-color: #fff; }
+    </style>
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Security Dashboard</h1>
+        </div>
+
+        <div class="score-card">
+            <div class="score-circle" id="scoreCircle">
+                <div class="score-value" id="scoreValue">--</div>
+                <div class="score-label">out of 100</div>
+            </div>
+            <div class="score-info">
+                <h2 id="scoreTitle">Analyzing...</h2>
+                <p id="scoreDesc">We are calculating your unified security score based on your browser settings, tracking prevention, and password hygiene.</p>
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card metric-danger">
+                <div class="metric-value" id="leaksValue">-</div>
+                <div class="metric-label">Compromised Passwords</div>
+            </div>
+            <div class="metric-card metric-warning">
+                <div class="metric-value" id="maliciousValue">-</div>
+                <div class="metric-label">Malicious Sites Blocked</div>
+            </div>
+            <div class="metric-card metric-success">
+                <div class="metric-value" id="httpsValue">-</div>
+                <div class="metric-label">HTTPS Upgrades</div>
+            </div>
+        </div>
+
+        <div class="settings-card">
+            <h3>Active Protections</h3>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <h4>HTTPS-Only Mode</h4>
+                    <p>Automatically upgrades connections to secure HTTPS.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="httpsToggle" onchange="toggleSetting('https_only')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <h4>Threat Prevention & Tracking</h4>
+                    <p>Blocks malicious URLs, phishing attempts, and known trackers.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="adblockToggle" onchange="toggleSetting('adblock_enabled')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <h4>Strict Site Isolation</h4>
+                    <p>Renderer processes are sandboxed to prevent cross-site leaks.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" checked disabled>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Bridge is injected via BRIDGE_JS
+        function fetchData() {
+            if(window.bridge) {
+                window.bridge.get_security_data(function(response) {
+                    const data = JSON.parse(response);
+                    updateUI(data);
+                });
+            }
+        }
+        setInterval(fetchData, 3000);
+
+        function updateUI(data) {
+            const score = data.score;
+            document.getElementById('scoreValue').innerText = score;
+            
+            const circle = document.getElementById('scoreCircle');
+            const title = document.getElementById('scoreTitle');
+            const desc = document.getElementById('scoreDesc');
+            
+            if (score >= 90) {
+                circle.style.borderColor = 'var(--success)';
+                title.innerText = 'Excellent Security';
+                desc.innerText = 'Your browser is highly secure. Threat prevention is active and your passwords are safe.';
+            } else if (score >= 60) {
+                circle.style.borderColor = 'var(--warning)';
+                title.innerText = 'Good Security';
+                desc.innerText = 'Your security is good, but there are a few areas that need attention to be fully protected.';
+            } else {
+                circle.style.borderColor = 'var(--danger)';
+                title.innerText = 'Action Required';
+                desc.innerText = 'Your security score is low. Please enable protections or update compromised passwords.';
+            }
+
+            document.getElementById('leaksValue').innerText = data.leaks;
+            document.getElementById('maliciousValue').innerText = data.metrics.malicious_blocked || 0;
+            document.getElementById('httpsValue').innerText = data.metrics.https_upgrades || 0;
+
+            document.getElementById('httpsToggle').checked = data.https_only;
+            document.getElementById('adblockToggle').checked = data.adblock_enabled;
+        }
+
+        function toggleSetting(key) {
+            if(window.bridge) {
+                const checked = document.getElementById(key === 'https_only' ? 'httpsToggle' : 'adblockToggle').checked;
+                window.bridge.update_setting(key, checked);
+                setTimeout(fetchData, 200);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -19,14 +19,20 @@ from PyQt5.QtCore import *
 
 ICON_DIR = Path(__file__).parent.parent / "assets" / "icons"
 
-def _px(name, size=18):
+def _px(name, size=18, color="#ffffff"):
     p = ICON_DIR / f"{name}.png"
     if p.exists():
-        return QPixmap(str(p)).scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        px = QPixmap(str(p)).scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        if not px.isNull():
+            painter = QPainter(px)
+            painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
+            painter.fillRect(px.rect(), QColor(color))
+            painter.end()
+        return px
     return QPixmap()
 
-def _ic(name, size=18):
-    px = _px(name, size)
+def _ic(name, size=18, color="#ffffff"):
+    px = _px(name, size, color)
     return QIcon(px) if not px.isNull() else QIcon()
 
 
@@ -62,20 +68,29 @@ class Spinner(QWidget):
 
 # ── Icon button with hover/press paint ───────────────────────────────────────
 class IconBtn(QPushButton):
-    def __init__(self, icon_name='', size=32, tooltip='', parent=None):
+    def __init__(self, icon_name='', size=32, tooltip='', parent=None, color="#ffffff"):
         super().__init__(parent)
         self.setFixedSize(size, size)
         self.setToolTip(tooltip)
         self.setCursor(Qt.PointingHandCursor)
         self.setFlat(True)
-        self._px = _px(icon_name, size - 14) if icon_name else QPixmap()
+        self._icon_name = icon_name
+        self._icon_color = color
+        self._px = _px(icon_name, size - 14, color) if icon_name else QPixmap()
         self._badge = False
         self._badge_color = QColor("#ef4444")
         self.setAttribute(Qt.WA_Hover)
 
     def set_icon_name(self, name):
-        self._px = _px(name, self.width() - 14)
+        self._icon_name = name
+        self._px = _px(name, self.width() - 14, self._icon_color)
         self.update()
+
+    def set_color(self, color):
+        self._icon_color = color
+        if self._icon_name:
+            self._px = _px(self._icon_name, self.width() - 14, color)
+            self.update()
 
     def set_badge(self, visible, color="#ef4444"):
         self._badge = visible
@@ -133,24 +148,16 @@ class ModernRibbon(QWidget):
         super().__init__(browser)
         self.browser = browser
         self._loading = False
+        self._icon_color = "#ffffff"
         self.setFixedHeight(52)
         self._build()
-        self._style()
+        self.update_accent("#7c6af7")
 
     def _build(self):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(8, 6, 8, 6)
         lay.setSpacing(2)
 
-        from pathlib import Path
-        logo_path = Path(__file__).parent.parent / "assets" / "icons" / "browser" / "khoj_final.png"
-        self._logo = QLabel()
-        self._logo.setFixedSize(32, 32)
-        if logo_path.exists():
-            from PyQt5.QtGui import QPixmap
-            self._logo.setPixmap(QPixmap(str(logo_path)).scaled(26, 26, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        self._logo.setAlignment(Qt.AlignCenter)
-        lay.addWidget(self._logo)
         lay.addSpacing(4)
 
         # ── Nav group ──────────────────────────────────────────────────────────
@@ -192,13 +199,16 @@ class ModernRibbon(QWidget):
         self._lock = QLabel(); self._lock.setFixedSize(16, 16)
         self._lock.setAlignment(Qt.AlignCenter)
         self._lock.setToolTip("Secure connection")
-        self._lock_px = {
-            "lock":   _px("lock",   14),
-            "unlock": _px("unlock", 14),
-            "search": _px("search", 14),
-        }
-        self._set_lock("search")
+        self._lock_state = "search"
+        self._lock_px = {}
+        self._update_lock_px()
         pl.addWidget(self._lock)
+
+        self._perms_container = QWidget()
+        self._perms_lay = QHBoxLayout(self._perms_container)
+        self._perms_lay.setContentsMargins(0, 0, 0, 0)
+        self._perms_lay.setSpacing(4)
+        pl.addWidget(self._perms_container)
 
         self.address_bar = AddressBar()
         self.address_bar.returnPressed.connect(self.browser.load_url)
@@ -213,14 +223,6 @@ class ModernRibbon(QWidget):
         lay.addWidget(self._pill, 1)
         lay.addSpacing(4)
 
-        # ── Right actions ──────────────────────────────────────────────────────
-        self.ai_btn     = QPushButton("✦")
-        self.ai_btn.setFixedSize(32, 32)
-        self.ai_btn.setCursor(Qt.PointingHandCursor)
-        self.ai_btn.setStyleSheet("background:transparent; color:#a78bfa; font-size:18px; border-radius:16px;")
-        self.ai_btn.setToolTip("Toggle Khoj AI Sidebar")
-        self.ai_btn.clicked.connect(self.browser.toggle_ai_sidebar)
-        
         self.newtab_btn = IconBtn("new_tab",  32, "New Tab  Ctrl+T")
         self.dl_btn     = IconBtn("download", 32, "Downloads  Ctrl+J")
         self.prof_btn   = IconBtn("profile",  32, "Profiles")
@@ -231,8 +233,13 @@ class ModernRibbon(QWidget):
         self.prof_btn.clicked.connect(self.browser.show_profiles)
         self.menu_btn.clicked.connect(self._show_menu)
 
-        for b in (self.ai_btn, self.newtab_btn, self.dl_btn, self.prof_btn, self.menu_btn):
+        for b in (self.newtab_btn, self.dl_btn, self.prof_btn, self.menu_btn):
             lay.addWidget(b)
+
+        self._icon_btns = [
+            self.back_btn, self.fwd_btn, self.home_btn, self.reload_btn,
+            self._star, self.newtab_btn, self.dl_btn, self.prof_btn, self.menu_btn
+        ]
 
     # ── Public API ────────────────────────────────────────────────────────────
     def set_loading(self, loading: bool):
@@ -250,12 +257,26 @@ class ModernRibbon(QWidget):
         else:
             self._set_lock("unlock")
 
+    def _update_lock_px(self):
+        self._lock_px = {
+            "lock":   _px("lock",   14, self._icon_color),
+            "unlock": _px("unlock", 14, self._icon_color),
+            "search": _px("search", 14, self._icon_color),
+        }
+        self._set_lock(self._lock_state)
+
     def _set_lock(self, key):
+        self._lock_state = key
         px = self._lock_px.get(key, QPixmap())
         if not px.isNull():
             self._lock.setPixmap(px)
         tips = {"lock":"Secure connection","unlock":"Not secure","search":""}
         self._lock.setToolTip(tips.get(key,""))
+
+    def set_permission(self, perm: str, active: bool):
+        # UI placeholder for website permissions
+        # E.g. perm = "mic", "camera", "location"
+        pass
 
     def set_bookmarked(self, on: bool):
         self._star.set_icon_name("star_filled" if on else "star")
@@ -322,40 +343,47 @@ class ModernRibbon(QWidget):
 
         m.exec_(self.menu_btn.mapToGlobal(QPoint(0, self.menu_btn.height()+4)))
 
+    def update_icons(self, is_light: bool):
+        self._icon_color = "#333333" if is_light else "#ffffff"
+        for btn in self._icon_btns:
+            btn.set_color(self._icon_color)
+        self._update_lock_px()
+        
     # ── Styles ────────────────────────────────────────────────────────────────
-    def _style(self):
-        self.setStyleSheet("""
-            ModernRibbon {
-                background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
-                    stop:0 #191928, stop:1 #141422);
-                border-bottom: 1px solid rgba(255,255,255,.05);
-            }
-            #pill {
-                background: rgba(255,255,255,.06);
-                border: 1.5px solid rgba(255,255,255,.09);
-                border-radius: 24px;
-                min-height: 36px;
-            }
-            #pill:focus-within {
-                background: rgba(255,255,255,.09);
-                border-color: rgba(124,106,247,.65);
-            }
-            #addrBar {
+    def update_accent(self, acc: str, is_light: bool = False):
+        self.update_icons(is_light)
+        r, g, b = int(acc[1:3], 16), int(acc[3:5], 16), int(acc[5:7], 16)
+        self.setStyleSheet(f"""
+            ModernRibbon {{
+                background: {'#ffffff' if is_light else 'qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #191928, stop:1 #141422)'};
+                border-bottom: 1px solid rgba({'0,0,0,.1' if is_light else '255,255,255,.05'});
+            }}
+            QFrame#pill {{
+                background: rgba({'0,0,0,.04' if is_light else '255,255,255,.06'});
+                border: 1px solid rgba({'0,0,0,.1' if is_light else '255,255,255,.1'});
+                border-radius: 20px;
+                min-height: 40px;
+            }}
+            QFrame#pill:focus-within {{
+                background: rgba(124,106,247,.09) if not {is_light} else rgba(124,106,247,.15);
+                border-color: rgba({r},{g},{b},.65);
+            }}
+            #addrBar {{
                 background: transparent;
                 border: none;
-                color: #e4e4f8;
+                color: {'#111111' if is_light else '#e4e4f8'};
                 font-size: 13px;
-                selection-background-color: #4a3f80;
-            }
-            QMenu#mnu {
-                background: #161628;
-                border: 1px solid rgba(255,255,255,.08);
+                selection-background-color: rgba({r},{g},{b},.4);
+            }}
+            QMenu#mnu {{
+                background: {'#ffffff' if is_light else '#161628'};
+                border: 1px solid rgba({'0,0,0,.15' if is_light else '255,255,255,.08'});
                 border-radius: 12px;
                 padding: 6px;
-                color: #ccc;
+                color: {'#111111' if is_light else '#ccc'};
                 font-size: 13px;
-            }
-            QMenu#mnu::item { padding:7px 18px; border-radius:7px; margin:1px 2px; }
-            QMenu#mnu::item:selected { background:#232340; color:#eee; }
-            QMenu#mnu::separator { background:rgba(255,255,255,.06); height:1px; margin:4px 8px; }
+            }}
+            QMenu#mnu::item {{ padding:7px 18px; border-radius:7px; margin:1px 2px; }}
+            QMenu#mnu::item:selected {{ background:{'rgba(0,0,0,0.06)' if is_light else '#232340'}; color:{'#000' if is_light else '#eee'}; }}
+            QMenu#mnu::separator {{ background:rgba({'0,0,0,.1' if is_light else '255,255,255,.06'}); height:1px; margin:4px 8px; }}
         """)

@@ -130,7 +130,23 @@ class HistoryDialog(QDialog):
         self.hm = hm
         self.setWindowTitle("History")
         self.resize(780, 560)
-        self.setStyleSheet(BASE)
+        self.setStyleSheet(BASE + '''
+        QTableWidget {
+            background: rgba(255,255,255,.02);
+            border: 1px solid rgba(255,255,255,.05);
+            border-radius: 14px; color: #ddd; font-size: 13px; outline: none;
+            font-family: 'Inter', sans-serif;
+            gridline-color: rgba(255,255,255,.04);
+        }
+        QTableWidget::item { padding: 8px 12px; }
+        QTableWidget::item:selected { background: rgba(124,106,247,.2); color: #fff; border-radius: 8px; }
+        QHeaderView::section {
+            background: rgba(255,255,255,.03);
+            color: #bbb; border: none; padding: 6px 12px;
+            border-bottom: 1px solid rgba(255,255,255,.05);
+            font-weight: 500;
+        }
+        ''')
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 24, 24, 20)
@@ -140,6 +156,12 @@ class HistoryDialog(QDialog):
         t = QLabel("History")
         t.setStyleSheet("font-size:22px;font-weight:700;color:#eee;letter-spacing:-.5px;")
         hdr.addWidget(t); hdr.addStretch()
+        
+        del_btn = QPushButton("Delete Selected")
+        del_btn.setStyleSheet(DANGER_BTN)
+        del_btn.clicked.connect(self._delete_selected)
+        hdr.addWidget(del_btn)
+        
         clr = QPushButton("Clear All")
         clr.setStyleSheet(DANGER_BTN)
         clr.clicked.connect(self._clear)
@@ -151,34 +173,89 @@ class HistoryDialog(QDialog):
         self.srch.textChanged.connect(self._filter)
         lay.addWidget(self.srch)
 
-        self.lst = QListWidget()
-        self.lst.setSpacing(2)
-        self.lst.itemDoubleClicked.connect(self._open)
-        lay.addWidget(self.lst)
+        from PyQt5.QtWidgets import QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView
+        self.tbl = QTableWidget(0, 4)
+        self.tbl.setHorizontalHeaderLabels(["Date", "Time", "Title", "URL"])
+        self.tbl.horizontalHeader().setStretchLastSection(True)
+        self.tbl.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        self.tbl.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.tbl.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.tbl.setShowGrid(False)
+        self.tbl.verticalHeader().setVisible(False)
+        self.tbl.cellDoubleClicked.connect(self._open)
+        lay.addWidget(self.tbl)
 
         self._populate(self.hm.get_history())
 
     def _populate(self, entries):
-        self.lst.clear()
+        self.tbl.setRowCount(0)
+        from PyQt5.QtWidgets import QTableWidgetItem
+        from PyQt5.QtCore import Qt
         for e in entries:
-            ts = e.get("timestamp", "")[:16].replace("T", "  ")
+            ts = e.get("timestamp", "")[:16].split("T")
+            date_str = ts[0] if len(ts) > 0 else ""
+            time_str = ts[1] if len(ts) > 1 else ""
             title = e.get("title", e["url"])
-            item = QListWidgetItem(f"  {ts}    {title}\n  {e['url']}")
-            item.setData(Qt.UserRole, e["url"])
-            self.lst.addItem(item)
+            url = e["url"]
+            
+            r = self.tbl.rowCount()
+            self.tbl.insertRow(r)
+            
+            i_d = QTableWidgetItem(date_str)
+            i_t = QTableWidgetItem(time_str)
+            i_ti = QTableWidgetItem(title)
+            i_u = QTableWidgetItem(url)
+            
+            for item in (i_d, i_t, i_ti, i_u):
+                item.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            
+            i_d.setData(Qt.UserRole, e)
+            
+            self.tbl.setItem(r, 0, i_d)
+            self.tbl.setItem(r, 1, i_t)
+            self.tbl.setItem(r, 2, i_ti)
+            self.tbl.setItem(r, 3, i_u)
 
     def _filter(self, q):
         self._populate(self.hm.search(q) if q else self.hm.get_history())
 
-    def _open(self, item):
-        url = item.data(Qt.UserRole)
-        if url: self.navigate.emit(url); self.accept()
+    def _open(self, row, col):
+        from PyQt5.QtCore import Qt
+        item = self.tbl.item(row, 0)
+        if item:
+            e = item.data(Qt.UserRole)
+            if e and "url" in e:
+                self.navigate.emit(e["url"])
+                self.accept()
+                
+    def _delete_selected(self):
+        from PyQt5.QtCore import Qt
+        rows = set(item.row() for item in self.tbl.selectedItems())
+        if not rows: return
+        to_delete = []
+        for r in rows:
+            item = self.tbl.item(r, 0)
+            if item:
+                to_delete.append(item.data(Qt.UserRole))
+        
+        current_history = self.hm.get_history()
+        # A simple removal won't work well if history has duplicates, but timestamp usually unique.
+        to_delete_urls = set(e["url"] for e in to_delete)
+        to_delete_ts = set(e.get("timestamp", "") for e in to_delete)
+        new_history = [e for e in current_history if not (e["url"] in to_delete_urls and e.get("timestamp", "") in to_delete_ts)]
+        
+        self.hm._history = new_history
+        self.hm._save()
+        self._populate(new_history)
 
     def _clear(self):
+        from PyQt5.QtWidgets import QMessageBox
         if QMessageBox.question(self, "Clear History",
                 "Delete all browsing history?",
                 QMessageBox.Yes | QMessageBox.No) == QMessageBox.Yes:
-            self.hm.clear_history(); self.lst.clear()
+            self.hm.clear_history()
+            self.tbl.setRowCount(0)
+
 
 
 # ── Bookmarks Dialog ───────────────────────────────────────────────────────────

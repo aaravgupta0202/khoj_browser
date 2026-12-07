@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Settings</title>
+  <link rel="stylesheet" href="khoj://css/settings.css">
+</head>
+<body>
+  <!-- Top Navigation / Search -->
+  <header class="top-nav">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      <span>Settings</span>
+    </div>
+    <div class="search-container">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Search settings">
+    </div>
+  </header>
+
+  <div class="layout-main">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a href="#appearance" class="active">Appearance</a>
+      <a href="#search">Search</a>
+      <a href="#privacy">Privacy & Security</a>
+      <a href="#downloads">Downloads</a>
+      <a href="#performance">Performance</a>
+    </aside>
+
+    <!-- Content Area -->
+    <main class="content" id="settingsContainer">
+      
+      <section id="appearance" class="settings-section">
+        <h2>Appearance</h2>
+        
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Theme</div>
+            <div class="setting-desc">Choose between light, dark, or system default</div>
+          </div>
+          <div class="setting-control">
+            <select data-section="appearance" data-key="theme">
+              <option value="System">System Default</option>
+              <option value="Light">Light</option>
+              <option value="Dark">Dark</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Accent Color</div>
+            <div class="setting-desc">The primary color used across the browser</div>
+          </div>
+          <div class="setting-control">
+            <input type="color" data-section="appearance" data-key="accent" value="#7c6af7">
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">New Tab Background Type</div>
+            <div class="setting-desc">Choose what type of background to show on the New Tab page</div>
+          </div>
+          <div class="setting-control">
+            <select data-section="home" data-key="bg_type">
+              <option value="gradient">Gradient</option>
+              <option value="color">Solid Color</option>
+              <option value="image">Image</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row" id="row_bg_color">
+          <div class="setting-info">
+            <div class="setting-title">New Tab Solid Color</div>
+            <div class="setting-desc">Select a solid color background</div>
+          </div>
+          <div class="setting-control">
+            <input type="color" data-section="home" data-key="bg_color" value="#0b0b16">
+          </div>
+        </div>
+
+        <div class="setting-row" id="row_bg_gradient">
+          <div class="setting-info">
+            <div class="setting-title">New Tab Gradient</div>
+            <div class="setting-desc">CSS linear-gradient value (e.g. 135deg, #000, #111)</div>
+          </div>
+          <div class="setting-control">
+            <input type="text" data-section="home" data-key="bg_gradient" placeholder="135deg, #0b0b16 0%, #110a24 100%">
+          </div>
+        </div>
+
+        <div class="setting-row" id="row_bg_img">
+          <div class="setting-info">
+            <div class="setting-title">New Tab Image</div>
+            <div class="setting-desc">Upload a custom background image</div>
+          </div>
+          <div class="setting-control">
+            <button class="btn" onclick="if(window.khojAct) window.khojAct('upload_bg'); else alert('Action not available');">Upload Image</button>
+            <button class="btn btn-secondary" onclick="window.khojSave('home', 'bg_img', '')" style="margin-left: 8px;">Clear</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Show Bookmarks Bar</div>
+            <div class="setting-desc">Display the bookmarks bar below the address bar</div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" data-section="appearance" data-key="show_bookmarks_bar">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Font Size</div>
+            <div class="setting-desc">Adjust the global UI font size</div>
+          </div>
+          <div class="setting-control">
+            <input type="range" min="10" max="24" data-section="appearance" data-key="font_size">
+            <span class="range-val" id="val_font_size">14px</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="search" class="settings-section">
+        <h2>Search</h2>
+        
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Search Engine</div>
+            <div class="setting-desc">Search engine used in the address bar</div>
+          </div>
+          <div class="setting-control">
+            <select data-section="browser" data-key="search_engine">
+              <option value="google">Google</option>
+              <option value="duckduckgo">DuckDuckGo</option>
+              <option value="bing">Bing</option>
+              <option value="brave">Brave</option>
+              <option value="ecosia">Ecosia</option>
+              <option value="startpage">Startpage</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy" class="settings-section">
+        <h2>Privacy & Security</h2>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Save Browsing History</div>
+            <div class="setting-desc">Remember the sites you visit</div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" data-section="privacy" data-key="save_history">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Do Not Track</div>
+            <div class="setting-desc">Send a "Do Not Track" request with your browsing traffic</div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" data-section="privacy" data-key="do_not_track">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Adblocker</div>
+            <div class="setting-desc">Block intrusive ads and trackers automatically</div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" data-section="privacy" data-key="adblock_enabled">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section id="downloads" class="settings-section">
+        <h2>Downloads</h2>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Always ask where to save</div>
+            <div class="setting-desc">Ask for a location before downloading a file</div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" data-section="browser" data-key="ask_download_location">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+      
+      <section id="performance" class="settings-section">
+        <h2>Performance</h2>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-title">Clear cache on exit</div>
+            <div class="setting-desc">Automatically clear browser cache when closing Khoj</div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" data-section="browser" data-key="clear_cache_on_exit">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Initialize UI with KHOJ_DATA from Python backend
+    function initData() {
+      if (!window.KHOJ_DATA) return;
+      const data = window.KHOJ_DATA;
+      
+      document.querySelectorAll('[data-section]').forEach(el => {
+        const sec = el.getAttribute('data-section');
+        const key = el.getAttribute('data-key');
+        
+        if (data[sec] && data[sec][key] !== undefined) {
+          const val = data[sec][key];
+          if (el.type === 'checkbox') {
+            el.checked = !!val;
+          } else {
+            el.value = val;
+          }
+          
+          if (el.type === 'range') {
+            const span = document.getElementById('val_' + key);
+            if (span) span.textContent = val + (key.includes('size') ? 'px' : '');
+          }
+        }
+        
+        // Listen for changes
+        el.addEventListener('input', (e) => {
+          let newVal = el.type === 'checkbox' ? el.checked : el.value;
+          
+          if (el.type === 'range') {
+            const span = document.getElementById('val_' + key);
+            if (span) span.textContent = newVal + (key.includes('size') ? 'px' : '');
+            newVal = parseInt(newVal);
+          }
+          
+          if (window.khojSave) {
+            window.khojSave(sec, key, newVal);
+          }
+        });
+      });
+    }
+
+    // Sidebar Navigation
+    const links = document.querySelectorAll('.sidebar a');
+    const sections = document.querySelectorAll('.settings-section');
+    
+    links.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetId = link.getAttribute('href').substring(1);
+        document.getElementById(targetId).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        
+        links.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+
+    // Search functionality
+    const searchInput = document.getElementById('searchInput');
+    const rows = document.querySelectorAll('.setting-row');
+    
+    searchInput.addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase();
+      
+      sections.forEach(sec => {
+        let hasVisible = false;
+        sec.querySelectorAll('.setting-row').forEach(row => {
+          const text = row.innerText.toLowerCase();
+          if (text.includes(query)) {
+            row.style.display = 'flex';
+            hasVisible = true;
+          } else {
+            row.style.display = 'none';
+          }
+        });
+        
+        sec.style.display = hasVisible ? 'block' : 'none';
+      });
+    });
+
+    // Initialize once DOM is ready
+    document.addEventListener('DOMContentLoaded', initData);
+  </script>
+</body>
+</html>

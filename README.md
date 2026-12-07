@@ -1,92 +1,45 @@
-<div align="center">
-  <img src="desktop/src/assets/icons/browser/khoj_final.png" alt="Khoj Logo" width="120" />
+# Khoj Browser 🌐
 
-  # Khoj Browser
-  
-  **A beautiful, fast, and highly customizable browser built with Python (PyQt5) and React Native (Expo).**
+**Khoj Browser** is a modern, premium, privacy-first desktop web browser built with Python and PyQt5. Designed to merge the simplicity of Chrome, the aesthetics of Arc, and the customizability of Zen Browser, Khoj delivers a blazing fast and beautiful browsing experience.
 
-  [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](https://opensource.org/licenses/MIT)
-  [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
-  [![React Native](https://img.shields.io/badge/React_Native-Expo-black.svg)](https://expo.dev/)
-</div>
+![Khoj Browser](desktop/src/assets/icons/browser/khoj_final.png)
 
----
-
-## 🌟 Features
-
-- **Modern UI/UX**: Sleek dark mode, glassmorphism, and a customizable accent color system.
-- **Built-in AI Assistant**: Access AI directly from the sidebar. Supports Cloud APIs (OpenAI format) and local offline inference via `llama.cpp`.
-- **Profiles System**: Independent browsing profiles with isolated histories, bookmarks, and settings.
-- **Built-in Adblocker**: Network-level blocking of known tracking and ad domains.
-- **Rich New Tab Page**: Live weather, news feeds (RSS & NewsAPI), quick links, and a customizable clock.
-- **Cross-Platform**: Windows, macOS, and Linux support (Desktop), plus iOS and Android (Mobile).
+## ✨ Features
+- **Premium UI/UX:** Glassmorphism, smooth animations, dynamic color themes, and rounded corners for a polished feel.
+- **Privacy First:** Built-in adblocker, tracking protection, and HTTPS-only mode.
+- **Advanced Tab Management:** Pin tabs, group tabs by color, mute audio, and sleep inactive tabs to save memory.
+- **Productivity Workspaces:** Contextual environments for work, personal, and research.
+- **AI Integrations:** A collapsible persistent sidebar with native AI assistant integration.
+- **Developer Tools:** Comprehensive web inspector, flags page (`khoj://flags`), and performance monitoring (`khoj://performance`).
 
 ## 🚀 Getting Started
 
-### Desktop (Windows / macOS / Linux)
+### Prerequisites
+- Python 3.9+
+- pip (Python package manager)
 
-1. **Clone the repository:**
+### Installation
+1. Clone the repository:
    ```bash
-   git clone https://github.com/aarav/khoj-browser.git
+   git clone https://github.com/yourusername/khoj-browser.git
    cd khoj-browser
    ```
 
-2. **Set up a virtual environment and install dependencies:**
+2. Install dependencies:
    ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
    pip install -r requirements.txt
    ```
 
-3. **Configure API Keys (Optional):**
-   Copy `.env.example` to `.env` and add your OpenWeather and NewsAPI keys to enable the rich New Tab page widgets.
-   ```bash
-   cp .env.example .env
-   ```
-
-4. **Run the browser:**
+3. Run the browser:
    ```bash
    python desktop/src/main.py
    ```
 
-5. **Build Executable (Windows):**
-   We provide a helper script to build a standalone `.exe` using PyInstaller.
-   ```bash
-   python desktop/build_exe.py
-   ```
-
-### Mobile (iOS / Android)
-
-1. **Navigate to the mobile directory:**
-   ```bash
-   cd mobile
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Start the Expo server:**
-   ```bash
-   npx expo start
-   ```
-
-## 🏗 Architecture
-
-Read the detailed architecture documents to understand how Khoj works under the hood. All key files contain module-level docstrings for further reading.
-- [Desktop Architecture](desktop/ARCHITECTURE.md)
-- [Mobile Architecture](mobile/ARCHITECTURE.md)
+## 🛠️ Architecture
+Khoj is built on **PyQt5** and **QtWebEngine** (Chromium). The core architecture is modular, separating the UI components, internal `khoj://` pages, and the browser engine logic.
 
 ## 🤝 Contributing
-
-We welcome contributions from the open-source community! 
-- Please see our [Contributing Guide](CONTRIBUTING.md) to get started.
-- Make sure you review our [Code of Conduct](CODE_OF_CONDUCT.md) before submitting pull requests or opening issues.
+Contributions are welcome! Whether you're fixing bugs, adding new features, or improving documentation, please read `CONTRIBUTING.md` before making a pull request.
 
 ## 📄 License
-
-Khoj Browser is fully open-source and released under the [MIT License](LICENSE).
-
----
-*Developed by Aarav & the Open-Source Community*
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

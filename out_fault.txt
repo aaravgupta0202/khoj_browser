@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "C:\Users\aarav\Desktop\Work\khoj\desktop\src\main.py", line 2458, in <module>
+    QWebEngineSettings.globalSettings().setAttribute(QWebEngineSettings.DeveloperExtrasEnabled, True)
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: type object 'QWebEngineSettings' has no attribute 'DeveloperExtrasEnabled'

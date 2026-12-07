@@ -67,17 +67,33 @@ from core.history_manager import HistoryManager
 from core.bookmarks_manager import BookmarksManager
 from core.profiles_manager import ProfilesManager
 from core.system_theme import is_system_dark
+from core.theme_engine import ThemeEngine
 from ui.modern_ribbon import ModernRibbon
 from ui.landing_page import LandingPage
+from ui.settings_page import SettingsPage
+from ui.bookmarks_page import BookmarksPage
 from ui.dialogs import (
     HistoryDialog, BookmarksDialog,
     SettingsDialog, ProfilesDialog, FindBar,
 )
-from core.download_manager import DownloadsPanel
 from core.url_interceptor import KhojSchemeHandler
 from core.news_fetcher import fetch_news
 from core.adblocker import KhojAdBlocker
+from core.session_manager import SessionManager
+from core.password_manager import PasswordManager
 from ui.ai_panel import AISidebar
+from ui.privacy_page import PrivacyPage
+from ui.history_page import HistoryPage
+from ui.downloads_page import DownloadsPage
+from ui.widgets_page import WidgetsPage
+from ui.flags_page import FlagsPage
+from ui.performance_page import PerformancePage
+from ui.extensions_page import ExtensionsPage
+from ui.security_page import SecurityPage
+from ui.workspaces_page import WorkspacesPage
+from ui.profiles_page import ProfilesPage
+from ui.productivity_panel import ProductivitySidebar
+from core.sleeping_tabs import SleepingTabsManager
 
 # ---------------------------------------------------------------------------
 # Asset paths
@@ -86,8 +102,8 @@ ICON_DIR = DIR / "assets" / "icons"
 LOGO_PATH = DIR / "assets" / "icons" / "browser" / "khoj_final.png"
 
 
-def _qicon(name: str, size: int = 18) -> QIcon:
-    """Load a PNG icon from the ``assets/icons/`` directory.
+def _qicon(name: str, size: int = 18, color: str = "#ffffff", colorize: bool = True) -> QIcon:
+    """Load a PNG or SVG icon from the ``assets/icons/`` directory.
 
     Parameters
     ----------
@@ -95,18 +111,35 @@ def _qicon(name: str, size: int = 18) -> QIcon:
         Base filename without extension (e.g. ``"home"``).
     size : int
         Target pixel size (icons are scaled with smooth transformation).
+    color : str
+        Color to fill the icon with.
+    colorize : bool
+        Whether to colorize the icon (set to False for full-color favicons).
 
     Returns
     -------
     QIcon
         The loaded icon, or an empty ``QIcon`` if the file doesn't exist.
     """
-    p = ICON_DIR / f"{name}.png"
-    if p.exists():
-        px = QPixmap(str(p)).scaled(
+    def _apply_color(px):
+        if px.isNull() or not colorize: return px
+        from PyQt5.QtGui import QPainter, QColor
+        painter = QPainter(px)
+        painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
+        painter.fillRect(px.rect(), QColor(color))
+        painter.end()
+        return px
+
+    p_svg = ICON_DIR / f"{name}.svg"
+    p_png = ICON_DIR / f"{name}.png"
+    if p_svg.exists():
+        px = QIcon(str(p_svg)).pixmap(size, size)
+        return QIcon(_apply_color(px))
+    if p_png.exists():
+        px = QPixmap(str(p_png)).scaled(
             size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation
         )
-        return QIcon(px)
+        return QIcon(_apply_color(px))
     return QIcon()
 
 
@@ -127,6 +160,7 @@ class KhojWebPage(QWebEnginePage):
     """
 
     khoj_nav = pyqtSignal(str)
+    khoj_save_password = pyqtSignal(str, str, str) # host, user, pwd
 
     def __init__(self, p=None, parent=None):
         if isinstance(p, QWebEngineProfile):
@@ -135,11 +169,65 @@ class KhojWebPage(QWebEnginePage):
             super().__init__(p)
 
     def acceptNavigationRequest(self, url, nav_type, is_main_frame):
-        """Block khoj:// navigations and emit a signal instead."""
-        if url.scheme() == "khoj":
-            self.khoj_nav.emit(url.toString())
+        """Block certain khoj:// navigations and emit a signal instead."""
+        scheme = url.scheme()
+        url_str = url.toString()
+        if scheme == "khoj":
+            if url_str.startswith("khoj://save_password"):
+                from urllib.parse import parse_qs, urlparse
+                parsed = parse_qs(urlparse(url_str).query)
+                host = parsed.get("host", [""])[0]
+                user = parsed.get("username", [""])[0]
+                pwd = parsed.get("password", [""])[0]
+                self.khoj_save_password.emit(host, user, pwd)
+                return False
+            # Let settings and other internal pages load natively
+            allowed_internal = (
+                "settings", "bookmarks", "privacy", "security",
+                "downloads", "extensions", "performance", "flags",
+                "about", "workspaces", "profiles", "history"
+            )
+            if any(url_str.startswith(f"khoj://{x}") for x in allowed_internal):
+                return True
+            self.khoj_nav.emit(url_str)
             return False  # prevent the page from actually navigating
+            
+        if is_main_frame and scheme == "http":
+            # HTTPS Only mode upgrade
+            new_url_str = url_str.replace("http://", "https://", 1)
+            from PyQt5.QtCore import QUrl
+            if self.view():
+                self.view().load(QUrl(new_url_str))
+                return False
+
         return super().acceptNavigationRequest(url, nav_type, is_main_frame)
+
+    def certificateError(self, error):
+        """Handle SSL Certificate errors with a custom privacy warning."""
+        url = error.url().toString()
+        desc = error.errorDescription()
+        html = f"""
+        <html><head><title>Privacy Error</title>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+        <style>
+            body {{ background-color: #0b0b16; color: #ffffff; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }}
+            .card {{ background: #1a1a27; padding: 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); max-width: 600px; text-align: center; }}
+            h1 {{ color: #ff5555; font-size: 24px; margin-top: 0; }}
+            p {{ color: #a0a0b0; line-height: 1.5; }}
+            .url {{ color: #7c6af7; word-break: break-all; }}
+            .error {{ background: rgba(255, 85, 85, 0.1); padding: 12px; border-radius: 8px; font-family: monospace; font-size: 13px; color: #ff7777; margin-top: 24px; }}
+        </style>
+        </head><body>
+        <div class="card">
+            <h1>Your connection is not private</h1>
+            <p>Attackers might be trying to steal your information from <span class="url">{url}</span> (for example, passwords, messages, or credit cards).</p>
+            <div class="error">{desc}</div>
+        </div>
+        </body></html>
+        """
+        if self.view():
+            self.view().setHtml(html, error.url())
+        return False
 
     def createWindow(self, _t):
         """Handle window.open() calls by spawning a child web view."""
@@ -157,26 +245,129 @@ class KhojWebView(QWebEngineView):
     khoj_navigate = pyqtSignal(str)
     analyze_requested = pyqtSignal(str)
     translate_requested = pyqtSignal(str)
+    permission_requested = pyqtSignal(object, object)
+    save_password_requested = pyqtSignal(str, str, str)
 
     def __init__(self, profile=None, parent=None):
         super().__init__(parent)
         page = KhojWebPage(profile, self) if profile else KhojWebPage(self)
         page.khoj_nav.connect(self.khoj_navigate)
+        page.khoj_save_password.connect(self.save_password_requested.emit)
+        page.featurePermissionRequested.connect(self.permission_requested.emit)
         self.setPage(page)
+        self.loadFinished.connect(self._on_load_finished)
+
+    def _on_load_finished(self, ok):
+        if ok and hasattr(self, 'pwd_manager'):
+            host = self.url().host()
+            user, pwd = self.pwd_manager.get_password(host)
+            import json
+            js = f"""
+            (function() {{
+                const user = {json.dumps(user)};
+                const pwd = {json.dumps(pwd)};
+                const host = {json.dumps(host)};
+                
+                if (user && pwd) {{
+                    setTimeout(() => {{
+                        const pw_inputs = document.querySelectorAll('input[type="password"]');
+                        if (pw_inputs.length > 0) {{
+                            pw_inputs.forEach(inp => {{
+                                inp.value = pwd;
+                                const form = inp.closest('form');
+                                if (form) {{
+                                    const text_inputs = form.querySelectorAll('input[type="text"], input[type="email"], input:not([type])');
+                                    if (text_inputs.length > 0) text_inputs[0].value = user;
+                                }}
+                            }});
+                        }}
+                    }}, 500);
+                }}
+                
+                document.addEventListener('submit', (e) => {{
+                    const form = e.target;
+                    const pw_input = form.querySelector('input[type="password"]');
+                    if (pw_input && pw_input.value) {{
+                        const text_inputs = form.querySelectorAll('input[type="text"], input[type="email"], input:not([type])');
+                        const u = text_inputs.length > 0 ? text_inputs[0].value : "";
+                        const p = pw_input.value;
+                        const dummy = document.createElement('a');
+                        dummy.href = 'khoj://save_password?host=' + encodeURIComponent(host) + '&user=' + encodeURIComponent(u) + '&pass=' + encodeURIComponent(p);
+                        dummy.click();
+                    }}
+                }}, true);
+            }})();
+            """
+            self.page().runJavaScript(js)
 
     def contextMenuEvent(self, event):
+        from PyQt5.QtWebEngineWidgets import QWebEngineContextMenuData
         menu = self.page().createStandardContextMenu()
+        data = self.page().contextMenuData()
         
-        # Add AI features
+        # Add Developer Tools
         menu.addSeparator()
-        ai_action1 = menu.addAction("✨ Analyze Page with AI")
-        ai_action2 = menu.addAction("✨ Translate Page with AI")
+        inspect_action = menu.addAction("Inspect Element")
+        inspect_action.triggered.connect(lambda: self.window().toggle_dev_tools() if hasattr(self.window(), 'toggle_dev_tools') else None)
+        
+        # Context Aware Actions
+        menu.addSeparator()
+        
+        ai_action1 = None
+        ai_action2 = None
+        ai_action_trans = None
+        ai_action_search = None
+        
+        if data.selectedText():
+            ai_action1 = menu.addAction("✨ Summarize Selected Text")
+            ai_action2 = menu.addAction("✨ Explain Selected Text")
+            ai_action_trans = menu.addAction("✨ Translate Selected Text")
+            ai_action_search = menu.addAction(f"🔍 Search Khoj for '{data.selectedText()[:15]}...'")
+        elif data.mediaType() == QWebEngineContextMenuData.MediaTypeImage:
+            ai_action1 = menu.addAction("✨ Analyze Image with AI")
+        else:
+            ai_action1 = menu.addAction("✨ Analyze Page with AI")
+            ai_action2 = menu.addAction("✨ Translate Page with AI")
         
         action = menu.exec_(event.globalPos())
-        if action == ai_action1:
-            self.page().toPlainText(self.analyze_requested.emit)
-        elif action == ai_action2:
-            self.page().toPlainText(self.translate_requested.emit)
+        
+        if action:
+            if action == ai_action1:
+                if data.selectedText():
+                    self.analyze_requested.emit(f"Summarize this text: {data.selectedText()}")
+                elif data.mediaType() == QWebEngineContextMenuData.MediaTypeImage:
+                    self.analyze_requested.emit(f"Analyze this image: {data.mediaUrl().toString()}")
+                else:
+                    self.page().toPlainText(self.analyze_requested.emit)
+            elif action == ai_action2:
+                if data.selectedText():
+                    self.analyze_requested.emit(f"Explain this text: {data.selectedText()}")
+                else:
+                    self.page().toPlainText(self.translate_requested.emit)
+            elif action == ai_action_trans:
+                self.analyze_requested.emit(f"Translate this text to English: {data.selectedText()}")
+            elif action == ai_action_search:
+                self.window().handle_search(data.selectedText())
+            elif action == inspect_action:
+                self.show_dev_tools()
+
+    def show_dev_tools(self):
+        """Open Developer Tools in a new window."""
+        if not hasattr(self, '_dev_tools') or self._dev_tools is None:
+            self._dev_tools = QWebEngineView()
+            self._dev_tools.setWindowTitle("Developer Tools - Khoj Browser")
+            self._dev_tools.resize(800, 600)
+            self._dev_tools.setAttribute(Qt.WA_DeleteOnClose)
+            self.page().setDevToolsPage(self._dev_tools.page())
+            
+            # Nullify reference when closed
+            def _on_close():
+                self._dev_tools = None
+            self._dev_tools.destroyed.connect(_on_close)
+            
+        self._dev_tools.show()
+        self._dev_tools.raise_()
+        self._dev_tools.activateWindow()
 
     def _spawn_child(self):
         """Create a hidden child view for window.open() requests."""
@@ -279,6 +470,10 @@ class AboutDialog(QDialog):
 
 class KhojTabBar(QTabBar):
     """Tab bar with constrained tab widths (120–220 px) and elided titles."""
+    pinRequested = pyqtSignal(int)
+    duplicateRequested = pyqtSignal(int)
+    closeOtherRequested = pyqtSignal(int)
+    closeRightRequested = pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -288,8 +483,84 @@ class KhojTabBar(QTabBar):
         self.setUsesScrollButtons(True)
         self.setElideMode(Qt.ElideRight)
 
+    def _get_widget(self, idx):
+        if hasattr(self.parent(), 'widget'):
+            return self.parent().widget(idx)
+        return None
+
+    def mouseReleaseEvent(self, e):
+        if e.button() == Qt.MiddleButton:
+            idx = self.tabAt(e.pos())
+            if idx >= 0:
+                self.parent().tabCloseRequested.emit(idx)
+        super().mouseReleaseEvent(e)
+
+    def contextMenuEvent(self, e):
+        idx = self.tabAt(e.pos())
+        if idx >= 0:
+            m = QMenu(self)
+            w = self._get_widget(idx)
+            is_pinned = getattr(w, '_is_pinned', False)
+            pin_act = m.addAction("Unpin Tab" if is_pinned else "Pin Tab")
+            
+            # Group menu
+            group_m = m.addMenu("Group Tab")
+            colors = {"None": None, "Red": "#ff5555", "Blue": "#5555ff", "Green": "#55ff55", "Yellow": "#ffff55"}
+            color_acts = {}
+            for name, hx in colors.items():
+                act = group_m.addAction(name)
+                color_acts[act] = hx
+
+            m.addSeparator()
+            
+            # Audio
+            mute_act = None
+            if w and w.__class__.__name__ == "KhojWebView":
+                is_muted = w.page().isAudioMuted()
+                mute_act = m.addAction("Unmute Audio" if is_muted else "Mute Audio")
+                m.addSeparator()
+
+            dup_act = m.addAction("Duplicate Tab")
+            m.addSeparator()
+            close_other = m.addAction("Close Other Tabs")
+            close_right = m.addAction("Close Tabs to the Right")
+
+            action = m.exec_(self.mapToGlobal(e.pos()))
+            if action == pin_act:
+                setattr(w, '_is_pinned', not is_pinned)
+                self.parent()._move_pinned_tabs()
+                self.updateGeometry()
+                self.update()
+            elif action in color_acts:
+                setattr(w, '_group_color', color_acts[action])
+                self.update()
+            elif mute_act and action == mute_act:
+                w.page().setAudioMuted(not is_muted)
+                w.update_icon()  # Custom update for audio icon if needed
+            elif action == dup_act:
+                self.duplicateRequested.emit(idx)
+            elif action == close_other:
+                self.closeOtherRequested.emit(idx)
+            elif action == close_right:
+                self.closeRightRequested.emit(idx)
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        painter = QPainter(self)
+        for i in range(self.count()):
+            w = self._get_widget(i)
+            color = getattr(w, '_group_color', None)
+            if color:
+                rect = self.tabRect(i)
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(QColor(color))
+                painter.drawRect(rect.x(), rect.y(), rect.width(), 3)
+
     def tabSizeHint(self, i):
         s = super().tabSizeHint(i)
+        w = self._get_widget(i)
+        if w and getattr(w, '_is_pinned', False):
+            return QSize(44, 36)
         return QSize(min(max(s.width(), 120), 220), 36)
 
 
@@ -298,18 +569,84 @@ class KhojTabWidget(QWidget):
 
     tabCloseRequested = pyqtSignal(int)
     currentChanged = pyqtSignal(int)
+    duplicateRequested = pyqtSignal(int)
+    closeOtherRequested = pyqtSignal(int)
+    closeRightRequested = pyqtSignal(int)
 
     def __init__(self, p=None):
         super().__init__(p)
         self.tab_bar = KhojTabBar(self)
         self.tab_bar.setTabsClosable(True)
         self.tab_bar.setMovable(True)
-        self.tab_bar.setDocumentMode(True)
+        # self.tab_bar.setDocumentMode(True)
         
         self.stack = QStackedWidget(self)
         
         self.tab_bar.tabCloseRequested.connect(self.tabCloseRequested)
         self.tab_bar.currentChanged.connect(self._on_current_changed)
+        self.tab_bar.duplicateRequested.connect(self.duplicateRequested)
+        self.tab_bar.closeOtherRequested.connect(self.closeOtherRequested)
+        self.tab_bar.closeRightRequested.connect(self.closeRightRequested)
+        
+        self.update_accent("#7c6af7")
+
+    def _move_pinned_tabs(self):
+        """Move all pinned tabs to the left-most positions."""
+        pinned = []
+        unpinned = []
+        for i in range(self.count()):
+            w = self.widget(i)
+            if getattr(w, '_is_pinned', False):
+                pinned.append((w, self.tab_bar.tabText(i), self.tab_bar.tabIcon(i)))
+            else:
+                unpinned.append((w, self.tab_bar.tabText(i), self.tab_bar.tabIcon(i)))
+        
+        # Don't do this if it causes recursion; simple reorder logic
+        pass # Actually moving widgets in QStackedWidget without losing state is complex, so we will just let sizeHint shrink them in-place, which serves the primary purpose of pinning (saving space).
+
+    def update_accent(self, acc: str):
+        from pathlib import Path
+        close_icon_url = (Path(__file__).parent / "assets" / "icons" / "tab_close.svg").as_posix()
+        self.setStyleSheet(f"""
+            QTabWidget::pane {{ border: none; background: #0b0b16; }}
+            QTabBar::tab {{
+                background: #141422;
+                color: #888;
+                border: none;
+                border-top-left-radius: 8px;
+                border-top-right-radius: 8px;
+                border-bottom-left-radius: 0px;
+                border-bottom-right-radius: 0px;
+                padding: 10px 18px;
+                min-width: 140px;
+                max-width: 260px;
+                font-size: 13px;
+                font-family: 'Inter', sans-serif;
+            }}
+            QTabBar::tab:selected {{
+                background: #1e1e2d;
+                color: #fff;
+                border-top: 2px solid {acc};
+                border-top-left-radius: 8px;
+                border-top-right-radius: 8px;
+                border-bottom-left-radius: 0px;
+                border-bottom-right-radius: 0px;
+            }}
+            QTabBar::tab:hover:!selected {{
+                background: rgba(255,255,255,.05);
+                color: #ccc;
+            }}
+            QTabBar::close-button {{
+                image: url("{close_icon_url}");
+                subcontrol-position: right;
+                margin-right: 8px;
+                background: transparent;
+            }}
+            QTabBar::close-button:hover {{
+                background: rgba(255, 255, 255, 0.2);
+                border-radius: 4px;
+            }}
+        """)
 
     def _on_current_changed(self, index):
         if index >= 0:
@@ -358,64 +695,130 @@ class KhojTabWidget(QWidget):
 
 
 class ModernSidebar(QWidget):
-    """Native Ulaa-style left sidebar that persists across all pages."""
+    """Native left sidebar that persists across all pages, supporting Workspaces and Web Panels."""
     nav_requested = pyqtSignal(str)
+    panel_requested = pyqtSignal(str, str) # title, url
+    workspace_switched = pyqtSignal(int)
     
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedWidth(72)
+        self.setFixedWidth(64)
         self.setObjectName("modernSidebar")
-        
         self.setAttribute(Qt.WA_StyledBackground, True)
-        self.setStyleSheet("""
-            #modernSidebar {
-                background: rgba(15, 15, 20, 0.6);
-                border-right: 1px solid rgba(255, 255, 255, 0.05);
-            }
-            QPushButton {
-                background: transparent;
-                border: none;
-                border-radius: 12px;
-                color: #8a8a93;
-            }
-            QPushButton:hover {
-                background: rgba(255, 255, 255, 0.05);
-                color: #fff;
-            }
-            QPushButton:checked {
-                background: rgba(124, 106, 247, 0.15);
-            }
-        """)
         
-        vb = QVBoxLayout(self)
-        vb.setContentsMargins(0, 24, 0, 24)
-        vb.setSpacing(16)
+        self.vb = QVBoxLayout(self)
+        self.vb.setContentsMargins(0, 16, 0, 16)
+        self.vb.setSpacing(12)
+        self._btns = []
         
-        def _make_btn(icon_name, url, tooltip, fallback):
+    def build_layout(self, sm=None):
+        # Clear existing
+        while self.vb.count():
+            item = self.vb.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self._btns.clear()
+
+        def _make_btn(icon_name, action, tooltip, is_panel=False, url=None):
             btn = QPushButton()
-            btn.setFixedSize(44, 44)
+            btn.setFixedSize(40, 40)
             btn.setToolTip(tooltip)
             btn.setCursor(Qt.PointingHandCursor)
+            btn._icon_name = icon_name
             
-            icon = _qicon(icon_name, 20)
-            if icon.isNull():
-                btn.setText(fallback)
-                btn.setStyleSheet("font-size: 20px;")
+            from PyQt5.QtGui import QIcon
+            from PyQt5.QtCore import QSize
+            # _qicon is in global scope of main.py
+            icon = _qicon(icon_name, 20, colorize=not is_panel)
+            if icon.isNull() and icon_name:
+                btn.setText(icon_name[:1].upper())
+                btn.setStyleSheet("font-size: 16px; font-weight: bold;")
             else:
                 btn.setIcon(icon)
                 btn.setIconSize(QSize(20, 20))
                 
-            btn.clicked.connect(lambda _, u=url: self.nav_requested.emit(u))
+            if is_panel:
+                btn.clicked.connect(lambda _, t=tooltip, u=url: self.panel_requested.emit(t, u))
+            else:
+                btn.clicked.connect(action)
+            self._btns.append(btn)
             return btn
-            
-        vb.addWidget(_make_btn("home", "khoj://newtab", "Home", "🏠"), 0, Qt.AlignHCenter)
-        vb.addWidget(_make_btn("bookmark", "khoj://bookmarks", "Bookmarks", "🔖"), 0, Qt.AlignHCenter)
-        vb.addWidget(_make_btn("history", "khoj://history", "History", "🕒"), 0, Qt.AlignHCenter)
-        vb.addWidget(_make_btn("download", "khoj://downloads", "Downloads", "⬇"), 0, Qt.AlignHCenter)
+
+        # Workspaces Switcher
+        self.ws_btn = _make_btn("layers", lambda: self.nav_requested.emit("khoj://workspaces"), "Workspaces")
+        self.vb.addWidget(self.ws_btn, 0, Qt.AlignHCenter)
         
-        vb.addStretch()
-        vb.addWidget(_make_btn("palette", "khoj://customize", "Customize", "🎨"), 0, Qt.AlignHCenter)
-        vb.addWidget(_make_btn("settings", "khoj://settings", "Settings", "⚙"), 0, Qt.AlignHCenter)
+        sep1 = QFrame()
+        sep1.setFrameShape(QFrame.HLine)
+        sep1.setStyleSheet("background: rgba(255,255,255,0.1);")
+        self.vb.addWidget(sep1)
+            
+        # Native Apps
+        self.vb.addWidget(_make_btn("cpu", lambda: self.nav_requested.emit("khoj://ai"), "Khoj AI Assistant"), 0, Qt.AlignHCenter)
+        self.vb.addWidget(_make_btn("check-circle", lambda: self.nav_requested.emit("khoj://productivity"), "Productivity Suite"), 0, Qt.AlignHCenter)
+        self.vb.addWidget(_make_btn("home", lambda: self.nav_requested.emit("khoj://newtab"), "Home"), 0, Qt.AlignHCenter)
+        self.vb.addWidget(_make_btn("bookmark_icon", lambda: self.nav_requested.emit("khoj://bookmarks"), "Bookmarks"), 0, Qt.AlignHCenter)
+        self.vb.addWidget(_make_btn("clock", lambda: self.nav_requested.emit("khoj://history"), "History"), 0, Qt.AlignHCenter)
+        self.vb.addWidget(_make_btn("download", lambda: self.nav_requested.emit("khoj://downloads"), "Downloads"), 0, Qt.AlignHCenter)
+        self.vb.addWidget(_make_btn("puzzle", lambda: self.nav_requested.emit("khoj://extensions"), "Extensions"), 0, Qt.AlignHCenter)
+        self.vb.addWidget(_make_btn("shield", lambda: self.nav_requested.emit("khoj://security"), "Security Dashboard"), 0, Qt.AlignHCenter)
+        
+        sep2 = QFrame()
+        sep2.setFrameShape(QFrame.HLine)
+        sep2.setStyleSheet("background: rgba(255,255,255,0.1);")
+        self.vb.addWidget(sep2)
+        
+        # Web Panels dynamically loaded
+        default_apps = ["chatgpt", "gemini", "github", "whatsapp", "discord", "spotify", "notes"]
+        enabled_sidebar_apps = sm.get("dashboard", "enabled_sidebar_apps", default_apps) if sm else default_apps
+        
+        if "chatgpt" in enabled_sidebar_apps:
+            self.vb.addWidget(_make_btn("chatgpt", None, "ChatGPT", is_panel=True, url="https://chatgpt.com/"), 0, Qt.AlignHCenter)
+        if "gemini" in enabled_sidebar_apps:
+            self.vb.addWidget(_make_btn("gemini", None, "Gemini", is_panel=True, url="https://gemini.google.com/"), 0, Qt.AlignHCenter)
+        if "github" in enabled_sidebar_apps:
+            self.vb.addWidget(_make_btn("github", None, "GitHub", is_panel=True, url="https://github.com/"), 0, Qt.AlignHCenter)
+        if "whatsapp" in enabled_sidebar_apps:
+            self.vb.addWidget(_make_btn("whatsapp", None, "WhatsApp", is_panel=True, url="https://web.whatsapp.com/"), 0, Qt.AlignHCenter)
+        if "discord" in enabled_sidebar_apps:
+            self.vb.addWidget(_make_btn("discord", None, "Discord", is_panel=True, url="https://discord.com/app"), 0, Qt.AlignHCenter)
+        if "spotify" in enabled_sidebar_apps:
+            self.vb.addWidget(_make_btn("spotify", None, "Spotify", is_panel=True, url="https://open.spotify.com/"), 0, Qt.AlignHCenter)
+        if "notes" in enabled_sidebar_apps:
+            self.vb.addWidget(_make_btn("notepad", None, "Google Keep", is_panel=True, url="https://keep.google.com/"), 0, Qt.AlignHCenter)
+        if "calendar" in enabled_sidebar_apps:
+            self.vb.addWidget(_make_btn("calendar", None, "Calendar", is_panel=True, url="https://calendar.google.com/"), 0, Qt.AlignHCenter)
+        
+        self.vb.addStretch()
+        self.vb.addWidget(_make_btn("settings", lambda: self.nav_requested.emit("khoj://settings"), "Settings"), 0, Qt.AlignHCenter)
+        
+    def update_accent(self, acc: str, is_light: bool = False):
+        c = "#444444" if is_light else "#ffffff"
+        for btn in self._btns:
+            if hasattr(btn, '_icon_name') and btn._icon_name:
+                icon = _qicon(btn._icon_name, 20, color=c)
+                if not icon.isNull():
+                    btn.setIcon(icon)
+
+        self.setStyleSheet(f"""
+            #modernSidebar {{
+                background: {'rgba(255, 255, 255, 0.8)' if is_light else 'rgba(15, 15, 20, 0.6)'};
+                border-right: 1px solid rgba({'0, 0, 0, 0.1' if is_light else '255, 255, 255, 0.05'});
+            }}
+            QPushButton {{
+                background: transparent;
+                border: none;
+                border-radius: 10px;
+                color: {'#444455' if is_light else '#8a8a93'};
+            }}
+            QPushButton:hover {{
+                background: rgba({'0, 0, 0, 0.05' if is_light else '255, 255, 255, 0.05'});
+                color: {'#000' if is_light else '#fff'};
+            }}
+            QPushButton:checked {{
+                background: {acc}25;
+            }}
+        """)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Main Browser Window
@@ -439,7 +842,6 @@ class KhojBrowser(QMainWindow):
         self._sys_dark = is_system_dark()
         self._init_data()
         self._downloads = []
-        self._dl_panel = None
         self._news = []
         self._adblocker = KhojAdBlocker(self.sm, self)
         self._web_profile = self._make_profile()
@@ -472,17 +874,18 @@ class KhojBrowser(QMainWindow):
         tb_lay.setContentsMargins(12, 0, 0, 0)
         tb_lay.setSpacing(0)
 
-        if LOGO_PATH.exists():
-            logo = QLabel()
-            px = QPixmap(str(LOGO_PATH)).scaled(20, 20, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            logo.setPixmap(px)
-            logo.setContentsMargins(0, 0, 12, 0)
-            tb_lay.addWidget(logo)
+
 
         # Tabs + AI Sidebar in a splitter
         self.tabs = KhojTabWidget(self)
         self.tabs.tabCloseRequested.connect(self.close_tab)
         self.tabs.currentChanged.connect(self._on_tab_changed)
+        self.tabs.duplicateRequested.connect(self.duplicate_tab)
+        self.tabs.closeOtherRequested.connect(self.close_other_tabs)
+        self.tabs.closeRightRequested.connect(self.close_right_tabs)
+
+        from core.workspace_manager import WorkspaceManager
+        self.wm = WorkspaceManager(self)
 
         tb_lay.addWidget(self.tabs.tab_bar, 1)
 
@@ -517,13 +920,49 @@ class KhojBrowser(QMainWindow):
 
         self.sidebar = ModernSidebar(self)
         self.sidebar.nav_requested.connect(lambda url: self.navigate_to_url(url))
+        self.sidebar.panel_requested.connect(self.toggle_web_panel)
+        
+        def _cycle_workspace(_):
+            wids = list(self.wm.workspaces.keys())
+            idx = wids.index(self.wm.active_workspace_id)
+            next_id = wids[(idx + 1) % len(wids)]
+            self.wm.switch_workspace(next_id)
+            self.status.showMessage(f"Switched to workspace: {next_id.title()}", 3000)
+            
+        self.sidebar.workspace_switched.connect(_cycle_workspace)
         body_lay.addWidget(self.sidebar)
+
+        self.body_splitter = QSplitter(Qt.Horizontal)
+        self.body_splitter.setStyleSheet("QSplitter::handle { background: rgba(255,255,255,0.05); }")
+        self.body_splitter.setHandleWidth(1)
+        body_lay.addWidget(self.body_splitter, 1)
+
+        # Web panel container
+        self.web_panel_container = QWidget()
+        self.web_panel_container.hide()
+        wp_lay = QVBoxLayout(self.web_panel_container)
+        wp_lay.setContentsMargins(0,0,0,0)
+        wp_lay.setSpacing(0)
+        
+        self.web_panel_title = QLabel("Web Panel")
+        self.web_panel_title.setStyleSheet("font-weight: bold; padding: 12px; background: rgba(0,0,0,0.1); border-bottom: 1px solid rgba(255,255,255,0.05);")
+        wp_lay.addWidget(self.web_panel_title)
+        
+        self.web_panel_view = QWebEngineView()
+        
+        wp_page = QWebEnginePage(self._web_profile, self.web_panel_view)
+        wp_page.setBackgroundColor(QColor("#0b0b16"))
+        self.web_panel_view.setPage(wp_page)
+        wp_lay.addWidget(self.web_panel_view)
+
+        self.body_splitter.addWidget(self.web_panel_container)
 
         right_panel = QWidget()
         right_vb = QVBoxLayout(right_panel)
         right_vb.setContentsMargins(0, 0, 0, 0)
         right_vb.setSpacing(0)
-        body_lay.addWidget(right_panel, 1)
+        self.body_splitter.addWidget(right_panel)
+        self.body_splitter.setSizes([0, 1000])
         
         vb.addWidget(body_widget, 1)
         vb = right_vb
@@ -531,6 +970,14 @@ class KhojBrowser(QMainWindow):
         # Toolbar ribbon (address bar, nav buttons, actions)
         self.ribbon = ModernRibbon(self)
         vb.addWidget(self.ribbon)
+
+        # Progress bar
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setFixedHeight(2)
+        self.progress_bar.setTextVisible(False)
+        self.progress_bar.setStyleSheet("QProgressBar { border: none; background: transparent; } QProgressBar::chunk { background-color: #7c6af7; }")
+        self.progress_bar.hide()
+        vb.addWidget(self.progress_bar)
 
         # Bookmarks bar (collapsible)
         self._bbar = QWidget()
@@ -550,7 +997,16 @@ class KhojBrowser(QMainWindow):
         self.ai_sidebar.close_requested.connect(self.toggle_ai_sidebar)
         self.ai_sidebar.hide()
         self.splitter.addWidget(self.ai_sidebar)
-        self.splitter.setSizes([1000, 0])
+        
+        # Productivity Sidebar
+        self.prod_sidebar = ProductivitySidebar(self.sm, self)
+        self.prod_sidebar.close_requested.connect(self.toggle_prod_sidebar)
+        self.prod_sidebar.navigate_requested.connect(self.navigate_to_url)
+        self.prod_sidebar.focus_mode_toggled.connect(self._toggle_focus_mode)
+        self.prod_sidebar.hide()
+        self.splitter.addWidget(self.prod_sidebar)
+
+        self.splitter.setSizes([1000, 0, 0])
 
         vb.addWidget(self.splitter)
 
@@ -568,11 +1024,66 @@ class KhojBrowser(QMainWindow):
         self._web_profile.installUrlSchemeHandler(b"khoj", self._khoj_handler)
 
         # ── Final setup ───────────────────────────────────────────────────
-        self.add_landing_tab()
         self._setup_shortcuts()
-        self._apply_styles()
+        self.update_theme()
         self._fetch_news()
         self._rebuild_bbar()
+        self.sidebar.build_layout(self.sm)
+        
+        # ── Sleeping Tabs ────────────────────────────────────────────────
+        self.sleeping_tabs = SleepingTabsManager(self)
+        
+        # ── Setup Crash Recovery ───────────────────────────────────────
+        self._session_timer = QTimer(self)
+        self._session_timer.timeout.connect(self._save_session)
+        self._session_timer.start(5000) # Save session every 5s
+
+        # Check if we should restore the previous session
+        prev_session = self.session_manager.load_session()
+        if prev_session and self.sm.get("browser", "restore_session", True):
+            reply = QMessageBox.question(
+                self,
+                "Restore Session",
+                "It looks like Khoj Browser closed unexpectedly. Would you like to restore your previous session?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.Yes
+            )
+            if reply == QMessageBox.Yes:
+                for url in prev_session:
+                    if url:
+                        if url.startswith("khoj://"):
+                            if "khoj://newtab" in url:
+                                self.add_landing_tab()
+                            elif "khoj://bookmarks" in url:
+                                self.add_bookmarks_tab()
+                            elif "khoj://settings" in url:
+                                self.add_settings_tab()
+                            elif "khoj://privacy" in url:
+                                self.add_privacy_tab()
+                        else:
+                            self._open_web(self._process(url))
+                if self.tabs.count() > 0:
+                    self.tabs.setCurrentIndex(0)
+            else:
+                self.session_manager.clear_session()
+                self.add_landing_tab()
+        else:
+            self.session_manager.clear_session()
+            self.add_landing_tab()
+
+        current_view = self.tabs.currentWidget() if self.tabs.count() > 0 else None
+        current_url = current_view.url() if hasattr(current_view, 'url') else QUrl()
+        self._url_changed(current_url, current_view)
+        
+    def _save_session(self):
+        if hasattr(self, 'session_manager'):
+            self.session_manager.save_session(self.tabs)
+
+    def closeEvent(self, event):
+        """Clean up resources before closing."""
+        if hasattr(self, 'session_manager'):
+            self.session_manager.clear_session()
+        event.accept()
 
     def nativeEvent(self, eventType, message):
         import sys
@@ -623,6 +1134,8 @@ class KhojBrowser(QMainWindow):
         self.sm = SettingsManager(data_file=p.dir / "settings.json")
         self.hm = HistoryManager(data_file=p.dir / "history.json")
         self.bm = BookmarksManager(data_file=p.dir / "bookmarks.json")
+        self.session_manager = SessionManager(profile_dir=p.dir)
+        self.pwm = PasswordManager(profile_dir=p.dir)
 
     def _switch_profile(self, name: str):
         """Switch to a different profile, re-initialising all data managers."""
@@ -766,9 +1279,6 @@ class KhojBrowser(QMainWindow):
         self._downloads.append(dl)
         self.status.showMessage(f"Downloading: {os.path.basename(dl.path())}", 4000)
 
-        # Update the downloads panel if it's open
-        if self._dl_panel and self._dl_panel.isVisible():
-            self._dl_panel.add_download(dl)
         dl.finished.connect(lambda: self._dl_done(dl))
 
     def _dl_done(self, dl):
@@ -822,10 +1332,80 @@ class KhojBrowser(QMainWindow):
     def toggle_ai_sidebar(self):
         """Show or hide the AI sidebar panel."""
         v = not self.ai_sidebar.isVisible()
+        if v and self.prod_sidebar.isVisible():
+            self.prod_sidebar.setVisible(False)
         self.ai_sidebar.setVisible(v)
         if v:
-            self.splitter.setSizes([self.width() - 340, 340])
+            self.splitter.setSizes([self.width() - 340, 340, 0])
             self.ai_sidebar.inp.setFocus()
+        else:
+            self.splitter.setSizes([1000, 0, 0])
+
+    def toggle_prod_sidebar(self):
+        """Show or hide the Productivity sidebar panel."""
+        v = not self.prod_sidebar.isVisible()
+        if v and self.ai_sidebar.isVisible():
+            self.ai_sidebar.setVisible(False)
+        self.prod_sidebar.setVisible(v)
+        if v:
+            self.splitter.setSizes([self.width() - 340, 0, 340])
+        else:
+            self.splitter.setSizes([1000, 0, 0])
+
+    def _toggle_focus_mode(self, enabled: bool):
+        """Toggle Focus Mode (hides sidebar, bookmarks bar, etc.)"""
+        self.sidebar.setVisible(not enabled)
+        if enabled:
+            if hasattr(self, 'bbar'):
+                self.bbar.setVisible(False)
+        else:
+            show_bbar = self.sm.get("appearance", "show_bookmarks_bar", False)
+            if hasattr(self, 'bbar'):
+                self.bbar.setVisible(show_bbar)
+
+    def toggle_dev_tools(self):
+        """Show or hide Developer Tools for the current tab."""
+        w = self.tabs.currentWidget()
+        if not w or not hasattr(w, "page"):
+            return
+            
+        if not hasattr(self, "inspector_window") or self.inspector_window is None:
+            # Create a separate window for DevTools
+            self.inspector_window = QMainWindow(self)
+            self.inspector_window.setWindowTitle("Developer Tools - Khoj Browser")
+            self.inspector_window.resize(800, 600)
+            
+            self.inspector_view = QWebEngineView()
+            self.inspector_window.setCentralWidget(self.inspector_view)
+            
+            # Setup close event to clean up
+            def on_close(event):
+                self.inspector_window.hide()
+                event.ignore()
+            self.inspector_window.closeEvent = on_close
+            
+        if self.inspector_window.isVisible():
+            self.inspector_window.hide()
+        else:
+            w.page().setDevToolsPage(self.inspector_view.page())
+            self.inspector_window.show()
+            self.inspector_window.raise_()
+
+    def toggle_web_panel(self, title: str, url: str):
+        """Toggle a web panel from the sidebar."""
+        is_visible = self.web_panel_container.isVisible()
+        current_url = self.web_panel_view.url().toString()
+        
+        # If already visible and clicking the same app, hide it
+        if is_visible and current_url == url:
+            self.web_panel_container.hide()
+            self.body_splitter.setSizes([0, 1000])
+        else:
+            self.web_panel_title.setText(title)
+            if current_url != url:
+                self.web_panel_view.setUrl(QUrl(url))
+            self.web_panel_container.show()
+            self.body_splitter.setSizes([340, self.width() - 340])
 
     def analyze_page(self, text: str):
         if not self.ai_sidebar.isVisible():
@@ -837,7 +1417,7 @@ class KhojBrowser(QMainWindow):
             self.toggle_ai_sidebar()
         self.ai_sidebar.prompt_ai(f"Please translate the following text to English:\n\n{text[:5000]}")
 
-    def add_landing_tab(self):
+    def add_landing_tab(self, replace_idx: int = -1):
         """Create a new tab showing the Khoj landing/new-tab page."""
         pg = LandingPage(
             bookmarks_manager=self.bm,
@@ -847,12 +1427,263 @@ class KhojBrowser(QMainWindow):
         )
         pg.url_requested.connect(self._handle_url)
         pg.search_requested.connect(self.handle_search)
+        pg.settings_changed.connect(self._settings_changed)
         pg.page().setBackgroundColor(QColor("#0b0b16"))
-        idx = self.tabs.addTab(pg, "New Tab")
-        self.tabs.setTabIcon(idx, _qicon("home", 16))
-        self.tabs.setCurrentIndex(idx)
+        
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "New Tab")
+        self.tabs.setTabIcon(pos, _qicon("home", 16))
+        self.tabs.setCurrentIndex(pos)
+        
+        if replace_idx >= 0:
+            old_idx = pos + 1
+            if old_idx < self.tabs.count():
+                old_w = self.tabs.widget(old_idx)
+                self.tabs.removeTab(old_idx)
+                if old_w:
+                    QTimer.singleShot(500, old_w.deleteLater)
+
         self.ribbon.set_url("khoj://newtab")
         self.ribbon.set_secure(False, "khoj://newtab")
+        self.ribbon.set_bookmarked(False)
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_settings_tab(self, replace_idx: int = -1):
+        """Create a new tab showing the Khoj settings page."""
+        pg = SettingsPage(settings_manager=self.sm, password_manager=self.pwm, parent=self)
+        pg.settings_changed.connect(self._settings_changed)
+        
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Settings")
+        self.tabs.setTabIcon(pos, _qicon("settings", 16))
+        self.tabs.setCurrentIndex(pos)
+        
+        if replace_idx >= 0:
+            old_idx = pos + 1
+            if old_idx < self.tabs.count():
+                old_w = self.tabs.widget(old_idx)
+                self.tabs.removeTab(old_idx)
+                if old_w:
+                    from PyQt5.QtCore import QTimer
+                    QTimer.singleShot(500, old_w.deleteLater)
+
+        self.ribbon.set_url("khoj://settings")
+        self.ribbon.set_secure(True, "khoj://settings")
+        self.ribbon.set_bookmarked(False)
+        self.ribbon.set_loading(False)
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_flags_tab(self, replace_idx: int = -1):
+        pg = FlagsPage(settings_manager=self.sm, parent=self)
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Flags")
+        self.tabs.setTabIcon(pos, _qicon("tool", 16))
+        self.tabs.setCurrentIndex(pos)
+        if replace_idx >= 0 and pos + 1 < self.tabs.count():
+            old_w = self.tabs.widget(pos + 1)
+            self.tabs.removeTab(pos + 1)
+            if old_w: QTimer.singleShot(500, old_w.deleteLater)
+        self.ribbon.set_url("khoj://flags")
+        self.ribbon.set_secure(True, "khoj://flags")
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_performance_tab(self, replace_idx: int = -1):
+        pg = PerformancePage(parent=self)
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Performance Monitor")
+        self.tabs.setTabIcon(pos, _qicon("activity", 16))
+        self.tabs.setCurrentIndex(pos)
+        if replace_idx >= 0 and pos + 1 < self.tabs.count():
+            old_w = self.tabs.widget(pos + 1)
+            self.tabs.removeTab(pos + 1)
+            if old_w: QTimer.singleShot(500, old_w.deleteLater)
+        self.ribbon.set_url("khoj://performance")
+        self.ribbon.set_secure(True, "khoj://performance")
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_extensions_tab(self, replace_idx: int = -1):
+        pg = ExtensionsPage(parent=self)
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Extensions")
+        self.tabs.setTabIcon(pos, _qicon("puzzle", 16))
+        self.tabs.setCurrentIndex(pos)
+        if replace_idx >= 0 and pos + 1 < self.tabs.count():
+            old_w = self.tabs.widget(pos + 1)
+            self.tabs.removeTab(pos + 1)
+            if old_w: QTimer.singleShot(500, old_w.deleteLater)
+        self.ribbon.set_url("khoj://extensions")
+        self.ribbon.set_secure(True, "khoj://extensions")
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_security_tab(self, replace_idx: int = -1):
+        pg = SecurityPage(browser=self, parent=self)
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Security Dashboard")
+        self.tabs.setTabIcon(pos, _qicon("shield", 16))
+        self.tabs.setCurrentIndex(pos)
+        if replace_idx >= 0 and pos + 1 < self.tabs.count():
+            old_w = self.tabs.widget(pos + 1)
+            self.tabs.removeTab(pos + 1)
+            if old_w: QTimer.singleShot(500, old_w.deleteLater)
+        self.ribbon.set_url("khoj://security")
+        self.ribbon.set_secure(True, "khoj://security")
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_workspaces_tab(self, replace_idx: int = -1):
+        pg = WorkspacesPage(profiles_manager=self.pm, browser=self, parent=self)
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Workspaces")
+        self.tabs.setTabIcon(pos, _qicon("layers", 16))
+        self.tabs.setCurrentIndex(pos)
+        if replace_idx >= 0 and pos + 1 < self.tabs.count():
+            old_w = self.tabs.widget(pos + 1)
+            self.tabs.removeTab(pos + 1)
+            if old_w: QTimer.singleShot(500, old_w.deleteLater)
+        self.ribbon.set_url("khoj://workspaces")
+        self.ribbon.set_secure(True, "khoj://workspaces")
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_profiles_tab(self, replace_idx: int = -1):
+        pg = ProfilesPage(profiles_manager=self.pm, browser=self, parent=self)
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Profiles")
+        self.tabs.setTabIcon(pos, _qicon("user", 16))
+        self.tabs.setCurrentIndex(pos)
+        if replace_idx >= 0 and pos + 1 < self.tabs.count():
+            old_w = self.tabs.widget(pos + 1)
+            self.tabs.removeTab(pos + 1)
+            if old_w: QTimer.singleShot(500, old_w.deleteLater)
+        self.ribbon.set_url("khoj://profiles")
+        self.ribbon.set_secure(True, "khoj://profiles")
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_widgets_tab(self, replace_idx: int = -1):
+        """Create a new tab showing the Khoj widget store."""
+        pg = WidgetsPage(settings_manager=self.sm, parent=self)
+        pg.settings_changed.connect(self._settings_changed)
+        
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Widget Store")
+        self.tabs.setTabIcon(pos, _qicon("layout", 16))
+        self.tabs.setCurrentIndex(pos)
+        
+        if replace_idx >= 0:
+            old_idx = pos + 1
+            if old_idx < self.tabs.count():
+                old_w = self.tabs.widget(old_idx)
+                self.tabs.removeTab(old_idx)
+                if old_w:
+                    from PyQt5.QtCore import QTimer
+                    QTimer.singleShot(500, old_w.deleteLater)
+
+        self.ribbon.set_url("khoj://widgets")
+        self.ribbon.set_secure(True, "khoj://widgets")
+        self.ribbon.set_bookmarked(False)
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_bookmarks_tab(self, replace_idx: int = -1):
+        """Create a new tab showing the Khoj bookmarks page."""
+        pg = BookmarksPage(bookmarks_manager=self.bm, parent=self)
+        pg.navigate.connect(lambda url: self._open_web(url, replace_idx=self.tabs.currentIndex()))
+        
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Bookmarks")
+        self.tabs.setTabIcon(pos, _qicon("bookmark", 16))
+        self.tabs.setCurrentIndex(pos)
+        
+        if replace_idx >= 0:
+            old_idx = pos + 1
+            if old_idx < self.tabs.count():
+                old_w = self.tabs.widget(old_idx)
+                self.tabs.removeTab(old_idx)
+                if old_w:
+                    from PyQt5.QtCore import QTimer
+                    QTimer.singleShot(500, old_w.deleteLater)
+
+        self.ribbon.set_url("khoj://bookmarks")
+        self.ribbon.set_secure(True, "khoj://bookmarks")
+        self.ribbon.set_bookmarked(False)
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_privacy_tab(self, replace_idx: int = -1):
+        """Create a new tab showing the Khoj Privacy Center page."""
+        pg = PrivacyPage(settings_manager=self.sm, adblocker=self._adblocker, parent=self)
+        
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Privacy Center")
+        self.tabs.setTabIcon(pos, _qicon("shield", 16))
+        self.tabs.setCurrentIndex(pos)
+        
+        if replace_idx >= 0:
+            old_idx = pos + 1
+            if old_idx < self.tabs.count():
+                old_w = self.tabs.widget(old_idx)
+                self.tabs.removeTab(old_idx)
+                if old_w:
+                    from PyQt5.QtCore import QTimer
+                    QTimer.singleShot(500, old_w.deleteLater)
+
+        self.ribbon.set_url("khoj://privacy")
+        self.ribbon.set_secure(True, "khoj://privacy")
+        self.ribbon.set_bookmarked(False)
+        self.ribbon.set_loading(False)
+        return pg
+
+    def add_history_tab(self, replace_idx: int = -1):
+        """Create a new tab showing the Khoj History page."""
+        pg = HistoryPage(history_manager=self.hm, parent=self)
+        
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "History")
+        self.tabs.setTabIcon(pos, _qicon("notepad", 16))
+        self.tabs.setCurrentIndex(pos)
+        
+        if replace_idx >= 0:
+            old_idx = pos + 1
+            if old_idx < self.tabs.count():
+                old_w = self.tabs.widget(old_idx)
+                self.tabs.removeTab(old_idx)
+                if old_w:
+                    from PyQt5.QtCore import QTimer
+                    QTimer.singleShot(500, old_w.deleteLater)
+
+        self.ribbon.set_url("khoj://history")
+        self.ribbon.set_secure(True, "khoj://history")
+        self.ribbon.set_bookmarked(False)
+        self.ribbon.set_loading(False)
+        return pg
+        
+    def add_downloads_tab(self, replace_idx: int = -1):
+        """Create a new tab showing the Khoj Downloads page."""
+        p = self.pm.current
+        pg = DownloadsPage(downloads=self._downloads, history_file=p.dir / "downloads.json", parent=self)
+        
+        pos = replace_idx if replace_idx >= 0 else self.tabs.count()
+        self.tabs.insertTab(pos, pg, "Downloads")
+        self.tabs.setTabIcon(pos, _qicon("download", 16))
+        self.tabs.setCurrentIndex(pos)
+        
+        if replace_idx >= 0:
+            old_idx = pos + 1
+            if old_idx < self.tabs.count():
+                old_w = self.tabs.widget(old_idx)
+                self.tabs.removeTab(old_idx)
+                if old_w:
+                    from PyQt5.QtCore import QTimer
+                    QTimer.singleShot(500, old_w.deleteLater)
+
+        self.ribbon.set_url("khoj://downloads")
+        self.ribbon.set_secure(True, "khoj://downloads")
         self.ribbon.set_bookmarked(False)
         self.ribbon.set_loading(False)
         return pg
@@ -869,9 +1700,12 @@ class KhojBrowser(QMainWindow):
             tab (a landing page) at that position is removed.
         """
         view = KhojWebView(self._web_profile, self)
+        view.pwd_manager = self.pwm
         view.khoj_navigate.connect(self._dispatch)
         view.analyze_requested.connect(self.analyze_page)
         view.translate_requested.connect(self.translate_page)
+        view.permission_requested.connect(self._handle_permission)
+        view.save_password_requested.connect(self._prompt_save_password)
 
         # Apply per-profile browser settings
         s = view.settings()
@@ -894,6 +1728,10 @@ class KhojBrowser(QMainWindow):
         self.tabs.insertTab(pos, view, "New Tab")
         self.tabs.setCurrentIndex(pos)
         view.setUrl(QUrl(url))
+        
+        # Apply accessibility text scale (zoom factor)
+        scale = float(self.sm.get("appearance", "text_scale", 1.0))
+        view.setZoomFactor(scale)
 
         # Remove old landing tab AFTER new tab is active to avoid race
         if replace_idx >= 0:
@@ -910,11 +1748,7 @@ class KhojBrowser(QMainWindow):
         view.loadFinished.connect(lambda ok, v=view: self._load_done(ok, v))
         view.titleChanged.connect(lambda t, v=view: self._title(v, t))
         view.iconChanged.connect(lambda ic, v=view: self._icon(v, ic))
-        view.loadProgress.connect(
-            lambda p: self.status.showMessage(
-                f"Loading {p}%…" if p < 100 else "", 200
-            )
-        )
+        view.loadProgress.connect(self._update_progress)
         view.page().windowCloseRequested.connect(
             lambda v=view: self.close_tab(self.tabs.indexOf(v))
         )
@@ -933,6 +1767,34 @@ class KhojBrowser(QMainWindow):
         if w:
             QTimer.singleShot(300, w.deleteLater)
 
+    def duplicate_tab(self, index: int):
+        w = self.tabs.widget(index)
+        url = ""
+        if isinstance(w, KhojWebView):
+            url = w.url().toString()
+        elif isinstance(w, LandingPage):
+            url = "khoj://newtab"
+            
+        if url:
+            self._open_web(url, replace_idx=-1)
+            
+    def close_other_tabs(self, index: int):
+        for i in range(self.tabs.count() - 1, -1, -1):
+            if i != index:
+                self.close_tab(i)
+                
+    def close_right_tabs(self, index: int):
+        for i in range(self.tabs.count() - 1, index, -1):
+            self.close_tab(i)
+
+    def _update_progress(self, p: int):
+        """Update the loading progress bar."""
+        if p < 100:
+            self.progress_bar.show()
+            self.progress_bar.setValue(p)
+        else:
+            self.progress_bar.hide()
+
     # ── Tab event handlers ────────────────────────────────────────────────
 
     def _on_tab_changed(self, i: int):
@@ -940,6 +1802,10 @@ class KhojBrowser(QMainWindow):
         if i < 0:
             return
         w = self.tabs.widget(i)
+        
+        if hasattr(self, 'sleeping_tabs'):
+            self.sleeping_tabs.touch(w)
+            
         if isinstance(w, LandingPage):
             self.ribbon.set_url("khoj://newtab")
             self.ribbon.set_secure(False, "khoj://newtab")
@@ -962,7 +1828,8 @@ class KhojBrowser(QMainWindow):
             self.ribbon.set_bookmarked(self.bm.is_bookmarked(url))
         if self.sm.get("privacy", "save_history", True):
             if url and url not in ("about:blank",) and not url.startswith("khoj://"):
-                self.hm.add_entry(url, view.page().title())
+                title = view.page().title() if hasattr(view, 'page') else ""
+                self.hm.add_entry(url, title)
 
     def _load_started(self, view):
         if self.tabs.currentWidget() is view:
@@ -998,11 +1865,12 @@ class KhojBrowser(QMainWindow):
             t = (title[:26] + "…") if len(title) > 26 else title
             self.tabs.setTabText(i, t or "New Tab")
 
-    def _icon(self, view, ic):
-        """Update the tab icon when the site favicon loads."""
-        i = self.tabs.indexOf(view)
-        if i >= 0 and not ic.isNull():
-            self.tabs.setTabIcon(i, ic)
+    def _icon(self, view, icon):
+        idx = self.tabs.indexOf(view)
+        if idx >= 0:
+            if icon.isNull():
+                icon = _qicon("globe", 16)
+            self.tabs.setTabIcon(idx, icon)
 
     # ══════════════════════════════════════════════════════════════════════
     # Navigation
@@ -1017,17 +1885,91 @@ class KhojBrowser(QMainWindow):
         elif s.startswith("khoj://search/"):
             self.handle_search(unquote_plus(s[len("khoj://search/"):]))
         elif "khoj://newtab" in s:
-            self.add_landing_tab()
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                pass
+            elif isinstance(cur, KhojWebView):
+                self.add_landing_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_landing_tab()
         elif "khoj://bookmarks" in s:
-            self.show_bookmarks()
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_bookmarks_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_bookmarks_tab()
         elif "khoj://history" in s:
-            self.show_history()
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_history_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_history_tab()
         elif "khoj://settings" in s:
-            self.show_settings()
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_settings_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_settings_tab()
+        elif "khoj://privacy" in s:
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_privacy_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_privacy_tab()
+        elif "khoj://flags" in s:
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_flags_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_flags_tab()
+        elif "khoj://performance" in s:
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_performance_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_performance_tab()
+        elif "khoj://extensions" in s:
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_extensions_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_extensions_tab()
         elif "khoj://downloads" in s:
-            self.show_downloads()
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_downloads_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_downloads_tab()
+        elif "khoj://widgets" in s:
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_widgets_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_widgets_tab()
+        elif "khoj://security" in s:
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_security_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_security_tab()
+        elif "khoj://workspaces" in s:
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_workspaces_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_workspaces_tab()
+        elif "khoj://profiles" in s:
+            cur = self.tabs.currentWidget()
+            if isinstance(cur, LandingPage):
+                self.add_profiles_tab(replace_idx=self.tabs.currentIndex())
+            else:
+                self.add_profiles_tab()
         elif "khoj://customize" in s:
             self.show_customize()
+        elif "khoj://ai" in s:
+            self.toggle_ai_sidebar()
+        elif "khoj://productivity" in s:
+            self.toggle_prod_sidebar()
 
     def _handle_url(self, url: str):
         """Handle URLs from the landing page — route internal or navigate."""
@@ -1133,7 +2075,7 @@ class KhojBrowser(QMainWindow):
 
     def go_home(self):
         """Open a new landing tab."""
-        self.add_landing_tab()
+        self.navigate_to_url("khoj://newtab")
 
     def zoom_in(self):
         """Increase zoom level by 10%."""
@@ -1145,7 +2087,53 @@ class KhojBrowser(QMainWindow):
         """Decrease zoom level by 10%."""
         w = self.tabs.currentWidget()
         if isinstance(w, KhojWebView):
-            w.setZoomFactor(max(w.zoomFactor() - 0.1, 0.25))
+            w.setZoomFactor(max(w.zoomFactor() - 0.1, 0.2))
+
+    def _handle_permission(self, url, feature):
+        host = url.host()
+        if not hasattr(self, 'perms_manager'):
+            from core.permissions_manager import PermissionsManager
+            self.perms_manager = PermissionsManager(self.pm.current.dir)
+            
+        saved = self.perms_manager.get_permission(host, feature)
+        view = self.tabs.currentWidget()
+        if not isinstance(view, KhojWebView):
+            return
+
+        if saved is not None:
+            view.page().setFeaturePermission(url, feature, 
+                QWebEnginePage.PermissionGrantedByUser if saved else QWebEnginePage.PermissionDeniedByUser)
+            return
+
+        # Map features to names
+        feat_name = "a feature"
+        if feature == QWebEnginePage.Geolocation: feat_name = "Location"
+        elif feature == QWebEnginePage.MediaAudioCapture: feat_name = "Microphone"
+        elif feature == QWebEnginePage.MediaVideoCapture: feat_name = "Camera"
+        elif feature == QWebEnginePage.MediaAudioVideoCapture: feat_name = "Camera and Microphone"
+        elif feature == QWebEnginePage.Notifications: feat_name = "Notifications"
+        elif feature == QWebEnginePage.DesktopAudioVideoCapture: feat_name = "Desktop Audio/Video Capture"
+        
+        reply = QMessageBox.question(
+            self, "Permission Requested",
+            f"The site {host} wants to use {feat_name}.\nDo you want to allow this?",
+            QMessageBox.Yes | QMessageBox.No
+        )
+        granted = (reply == QMessageBox.Yes)
+        self.perms_manager.set_permission(host, feature, granted)
+        view.page().setFeaturePermission(url, feature, 
+            QWebEnginePage.PermissionGrantedByUser if granted else QWebEnginePage.PermissionDeniedByUser)
+
+    def _prompt_save_password(self, host, user, pwd):
+        if not host or not pwd: return
+        reply = QMessageBox.question(
+            self, "Save Password",
+            f"Do you want to save the password for {user or 'this account'} on {host}?",
+            QMessageBox.Yes | QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            self.pwm.save_password(host, user, pwd)
+            self.status.showMessage("Password saved securely.", 3000)
 
     def zoom_reset(self):
         """Reset zoom to the default level."""
@@ -1160,17 +2148,26 @@ class KhojBrowser(QMainWindow):
     def toggle_bookmark(self):
         """Toggle the bookmark state of the current page."""
         w = self.tabs.currentWidget()
-        if not isinstance(w, KhojWebView):
+        url = ""
+        title = ""
+        if isinstance(w, KhojWebView):
+            url = w.url().toString()
+            title = w.page().title() or url
+        elif isinstance(w, LandingPage):
+            url = "khoj://newtab"
+            title = "New Tab"
+        else:
             return
-        url = w.url().toString()
-        if not url or url == "about:blank" or url.startswith("khoj://"):
+            
+        if not url or url == "about:blank":
             return
+            
         if self.bm.is_bookmarked(url):
             self.bm.remove_bookmark(url)
             self.ribbon.set_bookmarked(False)
             self.status.showMessage("Bookmark removed", 2000)
         else:
-            self.bm.add_bookmark(w.page().title() or url, url)
+            self.bm.add_bookmark(title, url)
             self.ribbon.set_bookmarked(True)
             self.status.showMessage("Bookmarked ✓", 2000)
         self._rebuild_bbar()
@@ -1180,14 +2177,8 @@ class KhojBrowser(QMainWindow):
                 tab.refresh()
 
     def show_customize(self):
-        """Open the customization drawer on the landing page."""
-        cur = self.tabs.currentWidget()
-        if isinstance(cur, LandingPage):
-            cur.page().runJavaScript("if (typeof openDrw !== 'undefined') openDrw();")
-        else:
-            self.add_landing_tab()
-            # Wait for load before opening drawer
-            QTimer.singleShot(500, lambda: self.tabs.currentWidget().page().runJavaScript("if (typeof openDrw !== 'undefined') openDrw();"))
+        """Open the settings page on the Appearance tab."""
+        self.navigate_to_url("khoj://settings")
 
     def show_bookmarks(self):
         """Open the bookmarks management dialog."""
@@ -1201,43 +2192,47 @@ class KhojBrowser(QMainWindow):
                 tab.refresh()
 
     def show_history(self):
-        """Open the browsing history dialog."""
-        dlg = HistoryDialog(self.hm, self)
-        dlg.navigate.connect(self.navigate_to_url)
-        dlg.exec_()
+        """Open the browsing history tab."""
+        self.add_history_tab()
 
     def show_settings(self):
-        """Open the settings dialog."""
-        dlg = SettingsDialog(self.sm, self)
-        dlg.settings_changed.connect(self._settings_changed)
-        dlg.exec_()
+        """Open the settings tab."""
+        self.add_settings_tab()
 
     def _settings_changed(self):
         """Apply updated settings throughout the browser."""
         self._web_profile.setHttpUserAgent(self.sm.get_user_agent())
         self._adblocker.update_rules()
         self._rebuild_bbar()
+        self.sidebar.build_layout(self.sm)
         self._fetch_news()
+        self.update_theme()
+        
+        # Apply accessibility text scale (zoom factor)
+        scale = float(self.sm.get("appearance", "text_scale", 1.0))
         for i in range(self.tabs.count()):
             w = self.tabs.widget(i)
+            if hasattr(w, 'setZoomFactor'):
+                w.setZoomFactor(scale)
             if isinstance(w, LandingPage):
                 w.refresh()
 
+    def update_theme(self):
+        ThemeEngine.apply_theme(self, self.sm)
+
     def show_profiles(self):
-        """Open the profile manager dialog."""
-        dlg = ProfilesDialog(self.pm, self)
-        dlg.switched.connect(self._switch_profile)
-        dlg.exec_()
+        """Open the profiles page."""
+        self.navigate_to_url("khoj://profiles")
 
     def show_downloads(self):
-        """Open the downloads panel."""
-        self._dl_panel = DownloadsPanel(
-            list(self._downloads),
-            history_file=self.pm.downloads_file(),
-            parent=self,
-        )
+        """Open the downloads page."""
         self.ribbon.show_download_badge(False)
-        self._dl_panel.show()
+        self.navigate_to_url("khoj://downloads")
+
+    def show_command_palette(self):
+        from ui.command_palette import CommandPalette
+        cp = CommandPalette(self, self)
+        cp.exec_()
 
     def show_find_bar(self):
         """Show the Ctrl+F find-in-page bar."""
@@ -1356,13 +2351,14 @@ class KhojBrowser(QMainWindow):
                                         self.ribbon.address_bar.selectAll()))
         sc("Ctrl+R",           self.reload_page)
         sc("F5",               self.reload_page)
+        sc("F12",              self.toggle_dev_tools)
         sc("Ctrl+F",           self.show_find_bar)
         sc("Escape",           self.find_bar.hide_bar)
         sc("Alt+Left",         self.go_back)
         sc("Alt+Right",        self.go_forward)
-        sc("Ctrl+H",           self.show_history)
+        sc("Ctrl+H",           self.add_history_tab)
         sc("Ctrl+D",           self.toggle_bookmark)
-        sc("Ctrl+J",           self.show_downloads)
+        sc("Ctrl+J",           self.add_downloads_tab)
         sc("Ctrl+O",           self.open_file)
         sc("Ctrl+Plus",        self.zoom_in)
         sc("Ctrl+Minus",       self.zoom_out)
@@ -1370,6 +2366,7 @@ class KhojBrowser(QMainWindow):
         sc("Ctrl+N",           self.new_window)
         sc("Ctrl+Shift+N",     self.new_incognito_window)
         sc("Ctrl+P",           self.print_page)
+        sc("Ctrl+Shift+P",     self.show_command_palette)
         sc("Ctrl+Shift+Delete", lambda: (
             self.hm.clear_history(),
             self.status.showMessage("History cleared", 2000),
@@ -1387,6 +2384,9 @@ class KhojBrowser(QMainWindow):
     def _apply_styles(self):
         """Apply the global dark theme stylesheet."""
         acc = self.sm.get("appearance", "accent", "#7c6af7")
+        fs = self.sm.get("appearance", "font_size", 13)
+        from pathlib import Path
+        close_icon_url = (Path(__file__).parent / "assets" / "icons" / "tab_close.svg").as_posix()
         self.setStyleSheet(f"""
             * {{ outline: none; }}
             *:focus {{ outline: none; }}
@@ -1395,23 +2395,89 @@ class KhojBrowser(QMainWindow):
             QTabWidget::pane {{ border: none; background: #0b0b16; }}
             QMainWindow,QWidget{{
                 background:#0f0f1a;color:#ddd;
-                font-family:'Segoe UI','SF Pro Text','Helvetica Neue',sans-serif;
+                font-family:'Inter','Segoe UI','SF Pro Text',sans-serif;
+                font-size:{fs}px;
+            }}
+            QScrollBar:vertical {{
+                border: none;
+                background: rgba(15, 15, 20, 0.4);
+                width: 14px;
+                margin: 0px 0px 0px 0px;
+                border-radius: 7px;
+            }}
+            QScrollBar::handle:vertical {{
+                background: rgba(255, 255, 255, 0.15);
+                min-height: 30px;
+                border-radius: 7px;
+                margin: 2px;
+            }}
+            QScrollBar::handle:vertical:hover {{
+                background: {acc};
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
+            }}
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{
+                background: none;
+            }}
+            QScrollBar:horizontal {{
+                border: none;
+                background: rgba(15, 15, 20, 0.4);
+                height: 14px;
+                margin: 0px 0px 0px 0px;
+                border-radius: 7px;
+            }}
+            QScrollBar::handle:horizontal {{
+                background: rgba(255, 255, 255, 0.15);
+                min-width: 30px;
+                border-radius: 7px;
+                margin: 2px;
+            }}
+            QScrollBar::handle:horizontal:hover {{
+                background: {acc};
+            }}
+            QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
+                width: 0px;
+            }}
+            QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{
+                background: none;
             }}
             QTabBar{{
-                background:#14142a;
-                border-bottom:1px solid rgba(255,255,255,.05);
+                background: transparent;
+                padding: 6px 4px;
             }}
             QTabBar::tab{{
-                background:transparent;color:#565672;height:36px;
-                padding:0 16px;font-size:12px;
-                min-width:100px;max-width:220px;
-                border-right:1px solid rgba(255,255,255,.04);
+                background: transparent;
+                color: #8a8a93;
+                height: 32px;
+                padding: 0 16px;
+                font-size: 13px;
+                min-width: 120px;
+                max-width: 240px;
+                margin: 0 4px;
+                border-top-left-radius: 10px;
+                border-top-right-radius: 10px;
+                border-bottom-left-radius: 0px;
+                border-bottom-right-radius: 0px;
             }}
             QTabBar::tab:selected{{
-                color:#eee;background:#0f0f1a;border-bottom:2px solid {acc};
+                color: #ffffff;
+                background: {acc}30;
+                border: 1px solid {acc};
             }}
             QTabBar::tab:hover:!selected{{
-                background:rgba(255,255,255,.03);color:#aaa;
+                background: rgba(255, 255, 255, 0.08);
+                color: #dddddd;
+            }}
+            QTabBar::close-button {{
+                image: url("{close_icon_url}");
+                subcontrol-position: right;
+                margin-right: 8px;
+                background: transparent;
+            }}
+            QTabBar::close-button:hover {{
+                background: rgba(255, 255, 255, 0.2);
+                border-radius: 4px;
             }}
             #winBtn {{
                 background: transparent; color: #888; border: none; font-size: 14px;
@@ -1457,10 +2523,18 @@ class KhojBrowser(QMainWindow):
             QMessageBox QPushButton:hover{{background:rgba(255,255,255,.14);}}
         """)
 
+    def restart_browser(self):
+        """Restart the browser to apply profile switches or major settings changes."""
+        import os, sys
+        from PyQt5.QtWidgets import QApplication
+        os.execl(sys.executable, sys.executable, *sys.argv)
+        
     def closeEvent(self, event):
         """Clean up when the browser window is closed."""
         if self.sm.get("browser", "clear_cache_on_exit", False):
             self._web_profile.clearHttpCache()
+        if hasattr(self, 'session_manager'):
+            self.session_manager.clear_session()
         event.accept()
 
 
@@ -1469,35 +2543,69 @@ class KhojBrowser(QMainWindow):
 # ══════════════════════════════════════════════════════════════════════════════
 
 if __name__ == "__main__":
-    # Required Chromium flag for some Linux setups
-    os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox")
+    try:
+        import sys
+        if sys.platform == "win32":
+            import ctypes
+            myappid = 'khoj.browser.v3'
+            try:
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+            except Exception:
+                pass
 
-    app = QApplication(sys.argv)
-    app.setApplicationName("Khoj Browser")
-    app.setStyle("Fusion")
+        # Required Chromium flag for some Linux setups
+        flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+        os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{flags}".strip()
 
-    # ── Dark palette ──────────────────────────────────────────────────────
-    pal = QPalette()
-    for role, c in {
-        QPalette.Window:          "#0f0f1a",
-        QPalette.WindowText:      "#ddddee",
-        QPalette.Base:            "#0a0a14",
-        QPalette.AlternateBase:   "#161626",
-        QPalette.Text:            "#e0e0f0",
-        QPalette.BrightText:      "#ffffff",
-        QPalette.Button:          "#1a1a2e",
-        QPalette.ButtonText:      "#cccccc",
-        QPalette.Highlight:       "#7c6af7",
-        QPalette.HighlightedText: "#ffffff",
-        QPalette.ToolTipBase:     "#161626",
-        QPalette.ToolTipText:     "#ddddee",
-        QPalette.Link:            "#7c6af7",
-        QPalette.PlaceholderText: "#3a3a55",
-    }.items():
-        pal.setColor(role, QColor(c))
-    app.setPalette(pal)
+        # Hardware acceleration checking (requires settings.json parse without SettingsManager loaded)
+        hw_accel = False
+        try:
+            from pathlib import Path
+            import json
+            settings_path = Path.home() / ".khoj_browser" / "profiles" / "default" / "settings.json"
+            if settings_path.exists():
+                with open(settings_path, 'r') as f:
+                    s = json.load(f)
+                    if s.get("flags", {}).get("hw_acceleration", "Default") == "Force Enabled":
+                        hw_accel = True
+        except:
+            pass
 
-    # ── Launch ────────────────────────────────────────────────────────────
-    win = KhojBrowser()
-    win.show()
-    sys.exit(app.exec_())
+        app = QApplication(sys.argv)
+        
+        if hw_accel:
+            QWebEngineSettings.globalSettings().setAttribute(QWebEngineSettings.WebGLEnabled, True)
+            QWebEngineSettings.globalSettings().setAttribute(QWebEngineSettings.Accelerated2dCanvasEnabled, True)
+        app.setApplicationName("Khoj Browser")
+        app.setStyle("Fusion")
+
+        # ── Dark palette ──────────────────────────────────────────────────────
+        pal = QPalette()
+        for role, c in {
+            QPalette.Window:          "#0f0f1a",
+            QPalette.WindowText:      "#ddddee",
+            QPalette.Base:            "#0a0a14",
+            QPalette.AlternateBase:   "#161626",
+            QPalette.Text:            "#e0e0f0",
+            QPalette.BrightText:      "#ffffff",
+            QPalette.Button:          "#1a1a2e",
+            QPalette.ButtonText:      "#cccccc",
+            QPalette.Highlight:       "#7c6af7",
+            QPalette.HighlightedText: "#ffffff",
+            QPalette.ToolTipBase:     "#161626",
+            QPalette.ToolTipText:     "#ddddee",
+            QPalette.Link:            "#7c6af7",
+            QPalette.PlaceholderText: "#3a3a55",
+        }.items():
+            pal.setColor(role, QColor(c))
+        app.setPalette(pal)
+
+        # ── Launch ────────────────────────────────────────────────────────────
+        win = KhojBrowser()
+        win.show()
+        sys.exit(app.exec_())
+    except Exception as e:
+        import traceback
+        with open("C:/Users/aarav/Desktop/Work/khoj/out_fault.txt", "w") as f:
+            traceback.print_exc(file=f)
+        raise

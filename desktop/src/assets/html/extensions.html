@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Khoj Extensions</title>
+  <link href="../css/settings.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+    body {
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
+            min-height: 100vh;
+
+      
+      
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 900px;
+      padding: 40px 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      margin: 0;
+    }
+    .dev-mode-toggle {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(255,255,255,0.1);
+      transition: .4s;
+      border-radius: 34px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--text-muted);
+      transition: .4s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: var(--acc);
+    }
+    input:checked + .slider:before {
+      transform: translateX(20px);
+      background-color: #fff;
+    }
+
+    .toolbar {
+      display: none;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 16px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      border: 1px dashed rgba(255,255,255,0.1);
+    }
+    .toolbar.active {
+      display: flex;
+    }
+    .toolbar button {
+      background: transparent;
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+    .toolbar button:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    .toolbar button.primary {
+      background: var(--acc);
+      color: #fff;
+      border: none;
+    }
+    .toolbar button.primary:hover {
+      opacity: 0.9;
+    }
+
+    .extensions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .ext-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .ext-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    .ext-icon {
+      width: 48px;
+      height: 48px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .ext-info h3 {
+      margin: 0 0 4px 0;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.1rem;
+    }
+    .ext-info span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .ext-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+      flex-grow: 1;
+    }
+    .ext-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding-top: 16px;
+    }
+    .ext-actions button {
+      background: transparent;
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .ext-actions button:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 64px 0;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Extensions</h1>
+      <div class="dev-mode-toggle">
+        Developer mode
+        <label class="switch">
+          <input type="checkbox" id="devModeToggle" onchange="toggleDevMode()">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="toolbar" id="devToolbar">
+      <button class="primary" onclick="alert('Not implemented yet.')">Load unpacked</button>
+      <button onclick="alert('Not implemented yet.')">Pack extension</button>
+      <button onclick="alert('Not implemented yet.')">Update</button>
+    </div>
+
+    <div class="extensions-grid" id="extGrid">
+      <!-- Extensions will go here -->
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="permModal" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2 id="modalTitle">Permissions</h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>This extension has access to the following permissions:</p>
+        <ul id="permList" style="color: var(--text-muted); line-height: 1.6;">
+        </ul>
+      </div>
+      <div class="modal-footer" style="text-align: right; margin-top: 20px;">
+        <button onclick="closeModal()" style="padding: 8px 16px; background: var(--acc); color: #fff; border: none; border-radius: 6px; cursor: pointer;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--surface-color); border: 1px solid var(--glass-border);
+      border-radius: 12px; width: 400px; padding: 24px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-header h2 { margin: 0; font-family: 'Outfit', sans-serif; font-size: 1.2rem; }
+    .modal-close { background: transparent; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; }
+  </style>
+
+  <script>
+    const MOCK_EXTENSIONS = [
+      {
+        id: "khoj-adblock",
+        name: "Khoj AdBlocker Basic",
+        version: "1.0.0",
+        desc: "Native ad blocking engine powered by Khoj Browser.",
+        icon: "🛡️",
+        enabled: true,
+        permissions: ["Read and change all your data on all websites", "Block web requests"]
+      },
+      {
+        id: "khoj-ai-assistant",
+        name: "Khoj AI Assistant",
+        version: "2.1.4",
+        desc: "Built-in AI integration for summarization and translation.",
+        icon: "✨",
+        enabled: true,
+        permissions: ["Read active tab contents", "Communicate with AI servers"]
+      }
+    ];
+
+    function toggleDevMode() {
+      const isDev = document.getElementById('devModeToggle').checked;
+      const tb = document.getElementById('devToolbar');
+      if (isDev) tb.classList.add('active');
+      else tb.classList.remove('active');
+    }
+
+    function openPermissions(extId) {
+      const ext = MOCK_EXTENSIONS.find(e => e.id === extId);
+      document.getElementById('modalTitle').textContent = ext.name + ' Permissions';
+      const list = document.getElementById('permList');
+      list.innerHTML = ext.permissions.map(p => `<li>${p}</li>`).join('');
+      document.getElementById('permModal').classList.add('active');
+    }
+    function closeModal() { document.getElementById('permModal').classList.remove('active'); }
+
+    function renderExtensions() {
+      const grid = document.getElementById('extGrid');
+      grid.innerHTML = '';
+
+      if (MOCK_EXTENSIONS.length === 0) {
+        grid.innerHTML = `<div class="empty-state">No extensions installed</div>`;
+        return;
+      }
+
+      MOCK_EXTENSIONS.forEach(ext => {
+        const card = document.createElement('div');
+        card.className = 'ext-card';
+        card.innerHTML = `
+          <div class="ext-header">
+            <div class="ext-icon">${ext.icon}</div>
+            <div class="ext-info">
+              <h3>${ext.name}</h3>
+              <span>${ext.version}</span>
+            </div>
+          </div>
+          <div class="ext-desc">${ext.desc}</div>
+          <div class="ext-actions">
+            <button onclick="openPermissions('${ext.id}')">Permissions</button>
+            <label class="switch">
+              <input type="checkbox" ${ext.enabled ? 'checked' : ''} onchange="this.checked = !this.checked; alert('Enable/Disable requires core restart')">
+              <span class="slider"></span>
+            </label>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderExtensions();
+    });
+  </script>
+</body>
+</html>

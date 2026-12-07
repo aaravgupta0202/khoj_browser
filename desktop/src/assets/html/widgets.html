@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Widget Store</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  
+  
+  line-height:1.5;
+  padding: 40px;
+}
+.header {
+  margin-bottom: 32px;
+}
+.header h1 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.header p {
+  color: var(--text-muted);
+  font-size: 1.1rem;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+.section-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin: 40px 0 20px 0;
+  border-bottom: 1px solid var(--glass-border);
+  padding-bottom: 12px;
+}
+.card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 24px;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+}
+.card:hover {
+  background: var(--glass-hover);
+  border-color: rgba(255,255,255,0.15);
+  transform: translateY(-2px);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  font-size: 1.2rem;
+}
+.card-title svg {
+  color: var(--acc);
+}
+.card-desc {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  flex-grow: 1;
+  margin-bottom: 20px;
+}
+/* Toggle Switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: rgba(255,255,255,0.2);
+  transition: .4s;
+  border-radius: 24px;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+input:checked + .slider {
+  background-color: var(--acc);
+}
+input:checked + .slider:before {
+  transform: translateX(20px);
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Widget Store</h1>
+  <p>Customize your New Tab dashboard and Sidebar with interactive widgets.</p>
+</div>
+
+<h2 class="section-title">Dashboard Widgets</h2>
+<div class="grid" id="dashboardWidgets">
+  <!-- Filled by JS -->
+</div>
+
+<h2 class="section-title">Sidebar Apps</h2>
+<div class="grid" id="sidebarApps">
+  <!-- Filled by JS -->
+</div>
+
+<script>
+const availableWidgets = [
+  { id: 'weather', title: 'Weather', desc: 'Real-time local weather conditions and temperature.', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>' },
+  { id: 'bookmarks', title: 'Frequent Sites', desc: 'Quick access to your most visited and bookmarked websites.', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' },
+  { id: 'notes', title: 'Quick Notes', desc: 'A persistent scratchpad directly on your new tab page.', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>' },
+  { id: 'news', title: 'Latest News', desc: 'Top headlines based on your selected categories.', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>' },
+  { id: 'sports', title: 'Live Sports Center', desc: 'Live scores, upcoming matches, and stats for your favorite leagues.', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg>' },
+];
+
+const availableSidebarApps = [
+  { id: 'chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com/', icon: 'message-square', desc: 'Access ChatGPT directly from your sidebar.', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>' },
+  { id: 'whatsapp', title: 'WhatsApp', url: 'https://web.whatsapp.com/', icon: 'message-circle', desc: 'Quick access to WhatsApp Web messaging.', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>' }
+];
+
+function initData() {
+  if (!window.KHOJ_DATA) {
+    // Mock data for testing
+    window.KHOJ_DATA = {
+      dashboard: { enabled_widgets: ['weather', 'bookmarks', 'notes', 'sports'] },
+      sidebar: { enabled_apps: [{id: 'chatgpt', title: 'ChatGPT', icon: 'message-square', url: 'https://chatgpt.com/'}] }
+    };
+  }
+  
+  const enabledWidgets = window.KHOJ_DATA.dashboard.enabled_widgets || [];
+  const enabledApps = window.KHOJ_DATA.sidebar.enabled_apps || [];
+  
+  const dashContainer = document.getElementById('dashboardWidgets');
+  dashContainer.innerHTML = '';
+  availableWidgets.forEach(w => {
+    const isChecked = enabledWidgets.includes(w.id);
+    dashContainer.innerHTML += `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">${w.icon} ${w.title}</div>
+          <label class="switch">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleWidget('${w.id}', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="card-desc">${w.desc}</div>
+      </div>
+    `;
+  });
+  
+  const sbContainer = document.getElementById('sidebarApps');
+  sbContainer.innerHTML = '';
+  availableSidebarApps.forEach(app => {
+    const isChecked = enabledApps.find(a => a.id === app.id) !== undefined;
+    sbContainer.innerHTML += `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">${app.svg} ${app.title}</div>
+          <label class="switch">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleApp('${app.id}', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="card-desc">${app.desc}</div>
+      </div>
+    `;
+  });
+}
+
+function toggleWidget(id, isEnabled) {
+  let widgets = window.KHOJ_DATA.dashboard.enabled_widgets || [];
+  if (isEnabled && !widgets.includes(id)) widgets.push(id);
+  else if (!isEnabled) widgets = widgets.filter(w => w !== id);
+  window.KHOJ_DATA.dashboard.enabled_widgets = widgets;
+  
+  if (window.khojSave) {
+    window.khojSave('dashboard', 'enabled_widgets', widgets);
+  }
+}
+
+function toggleApp(id, isEnabled) {
+  let apps = window.KHOJ_DATA.sidebar.enabled_apps || [];
+  if (isEnabled) {
+    const def = availableSidebarApps.find(a => a.id === id);
+    if (!apps.find(a => a.id === id)) {
+      apps.push({ id: def.id, title: def.title, icon: def.icon, url: def.url });
+    }
+  } else {
+    apps = apps.filter(a => a.id !== id);
+  }
+  window.KHOJ_DATA.sidebar.enabled_apps = apps;
+  
+  if (window.khojSave) {
+    window.khojSave('sidebar', 'enabled_apps', apps);
+  }
+}
+
+window.onload = () => {
+  setTimeout(initData, 100);
+};
+</script>
+</body>
+</html>

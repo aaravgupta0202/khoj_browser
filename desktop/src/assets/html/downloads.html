@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khoj Downloads</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+
+        body {
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
+            min-height: 100vh;
+
+            
+            
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: var(--surface-color);
+            border-right: 1px solid var(--border-color);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .sidebar h1 {
+            font-size: 24px;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .nav-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: rgba(124, 106, 247, 0.15);
+            color: var(--accent);
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .search-bar {
+            width: 100%;
+            max-width: 600px;
+            padding: 16px 24px;
+            border-radius: 12px;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+            margin-bottom: 32px;
+        }
+
+        .search-bar:focus {
+            border-color: var(--accent);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .download-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .download-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            background: var(--surface-color);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s;
+        }
+
+        .download-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(124, 106, 247, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-right: 16px;
+        }
+
+        .details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .title {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .url {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .progress-bar-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #6a58e7;
+        }
+    </style>
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <h1>Downloads</h1>
+        <div class="nav-items">
+            <div class="nav-item active" id="nav-all" onclick="setCategory('all')">All Downloads</div>
+            <div class="nav-item" id="nav-docs" onclick="setCategory('docs')">Documents</div>
+            <div class="nav-item" id="nav-images" onclick="setCategory('images')">Images</div>
+            <div class="nav-item" id="nav-videos" onclick="setCategory('videos')">Videos</div>
+            <div class="nav-item" id="nav-archives" onclick="setCategory('archives')">Archives</div>
+            <div class="nav-item" id="nav-programs" onclick="setCategory('programs')">Programs</div>
+        </div>
+    </div>
+    
+    <div class="main-content">
+        <input type="text" class="search-bar" placeholder="Search downloads..." id="searchInput">
+        
+        <div id="activeSection" style="display: none;">
+            <div class="section-title">Active</div>
+            <div class="download-list" id="activeList"></div>
+        </div>
+
+        <div class="section-title">History</div>
+        <div class="download-list" id="historyList"></div>
+    </div>
+
+    <script>
+        const histData = window.KHOJ_DL_HIST || [];
+        const activeData = window.KHOJ_DL_ACTIVE || [];
+        let currentCategory = 'all';
+        let bridge = null;
+
+        new QWebChannel(qt.webChannelTransport, function(ch) {
+            bridge = ch.objects.bridge;
+        });
+
+        const historyList = document.getElementById('historyList');
+        const activeList = document.getElementById('activeList');
+        const activeSection = document.getElementById('activeSection');
+        const searchInput = document.getElementById('searchInput');
+
+        const Categories = {
+            docs: ['pdf', 'doc', 'docx', 'txt', 'rtf', 'csv'],
+            images: ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'],
+            videos: ['mp4', 'mkv', 'mov', 'avi'],
+            archives: ['zip', 'rar', '7z', 'tar', 'gz'],
+            programs: ['exe', 'dmg', 'deb', 'appimage', 'msi', 'apk']
+        };
+
+        function formatSize(bytes) {
+            if (!bytes) return 'Unknown size';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+            return (bytes / 1073741824).toFixed(2) + ' GB';
+        }
+
+        function getIcon(name) {
+            if (!name) return '📁';
+            const ext = name.split('.').pop().toLowerCase();
+            if (Categories.docs.includes(ext)) return '📄';
+            if (Categories.images.includes(ext)) return '🖼';
+            if (Categories.videos.includes(ext)) return '🎬';
+            if (Categories.archives.includes(ext)) return '📦';
+            if (Categories.programs.includes(ext)) return '⚙';
+            if (['py', 'js', 'html', 'css'].includes(ext)) return '🐍';
+            if (['mp3', 'wav', 'flac'].includes(ext)) return '🎵';
+            return '📁';
+        }
+
+        function getCategory(name) {
+            if (!name) return 'other';
+            const ext = name.split('.').pop().toLowerCase();
+            for (const [cat, exts] of Object.entries(Categories)) {
+                if (exts.includes(ext)) return cat;
+            }
+            return 'other';
+        }
+
+        function setCategory(cat) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('nav-' + cat).classList.add('active');
+            currentCategory = cat;
+            render();
+        }
+
+        function openFile(path) {
+            if(bridge) bridge.open_file(path);
+        }
+
+        function cancelDownload(url) {
+            if(bridge) bridge.cancel_download(url);
+            // Hide it visually
+            const item = document.getElementById('dl-active-' + btoa(url).replace(/=/g, ''));
+            if(item) item.style.display = 'none';
+        }
+
+        function renderList(listEl, data, isHistory, query = '') {
+            listEl.innerHTML = '';
+            
+            const filtered = data.filter(item => {
+                const name = item.name || (item.path ? item.path.split(/[/\\]/).pop() : '');
+                const matchesQuery = name.toLowerCase().includes(query.toLowerCase());
+                const matchesCategory = currentCategory === 'all' || getCategory(name) === currentCategory;
+                return matchesQuery && matchesCategory;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '<div style="color: var(--text-secondary)">No downloads found.</div>';
+                return;
+            }
+
+            filtered.forEach(item => {
+                const name = item.name || (item.path ? item.path.split(/[/\\]/).pop() : 'Unknown');
+                const el = document.createElement('div');
+                el.className = 'download-item';
+                if(!isHistory) el.id = 'dl-active-' + btoa(item.url).replace(/=/g, '');
+                
+                el.innerHTML = `
+                    <div class="file-icon">${getIcon(name)}</div>
+                    <div class="details">
+                        <div class="title">${name}</div>
+                        <div class="meta">
+                            <span>${isHistory ? formatSize(item.size) : 'Downloading...'}</span>
+                            <span class="url">${item.url || ''}</span>
+                        </div>
+                        ${!isHistory ? `
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: 50%"></div>
+                        </div>` : ''}
+                    </div>
+                    <div class="actions">
+                        ${isHistory ? `<button class="btn btn-primary" onclick="openFile('${item.path.replace(/\\/g, '\\\\')}')">Open</button>` 
+                                   : `<button class="btn" onclick="cancelDownload('${item.url}')">Cancel</button>`}
+                    </div>
+                `;
+                listEl.appendChild(el);
+            });
+        }
+
+        function render() {
+            const query = searchInput.value;
+            
+            if (activeData.length > 0 && currentCategory === 'all') {
+                activeSection.style.display = 'block';
+                renderList(activeList, activeData, false, query);
+            } else {
+                activeSection.style.display = 'none';
+            }
+            
+            renderList(historyList, histData, true, query);
+        }
+
+        searchInput.addEventListener('input', render);
+        render();
+    </script>
+</body>
+</html>

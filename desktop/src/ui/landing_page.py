@@ -98,6 +98,7 @@ window.khojSave = function(section, key, val) {
 class LandingPage(QWebEngineView):
     search_requested = pyqtSignal(str)
     url_requested    = pyqtSignal(str)
+    settings_changed = pyqtSignal()
 
     def __init__(self, bookmarks_manager=None, settings_manager=None,
                  khoj_page_class=None, news_articles=None):
@@ -157,9 +158,12 @@ class LandingPage(QWebEngineView):
                 "enabled": bool(wk) and (sm.get("weather","enabled",True) if sm else True),
                 "api_key": wk,
                 "city":    sm.get("weather","city","Manipal") if sm else "Manipal",
-                "units":   sm.get("weather","units","metric") if sm else "metric",
+                "units":   sm.get("weather","units","metric") if sm else "metric"
             },
             "news": self._news,
+            "dashboard": {
+                "enabled_widgets": sm.get("dashboard", "enabled_widgets", ["weather", "bookmarks", "notes", "news", "sports"]) if sm else ["weather", "bookmarks", "notes", "news", "sports"]
+            },
             "home": {
                 "show_quick_links": sm.get("home","show_quick_links",True) if sm else True,
                 "show_bookmarks":   sm.get("home","show_bookmarks",True)   if sm else True,
@@ -167,8 +171,10 @@ class LandingPage(QWebEngineView):
                 "show_weather":     sm.get("home","show_weather",True)     if sm else True,
                 "greeting_name":    sm.get("home","greeting_name","")      if sm else "",
                 "accent":           sm.get("appearance","accent","#7c6af7") if sm else "#7c6af7",
-                "bg_gradient":      sm.get("home","bg_gradient",
-                    "135deg,#0b0b16 0%,#110a24 55%,#091414 100%") if sm else "",
+                "font_size":        sm.get("appearance","font_size",14) if sm else 14,
+                "bg_type":          sm.get("home","bg_type","gradient") if sm else "gradient",
+                "bg_color":         sm.get("home","bg_color","#0b0b16") if sm else "#0b0b16",
+                "bg_gradient":      sm.get("home","bg_gradient", "135deg,#0b0b16 0%,#110a24 55%,#091414 100%") if sm else "135deg,#0b0b16 0%,#110a24 55%,#091414 100%",
                 "bg_img":           sm.get("home","bg_img","")   if sm else "",
                 "quick_links":      sm.get("home","quick_links",[
                     {"label":"Google",  "url":"https://www.google.com",  "icon":"🔍"},
@@ -258,5 +264,6 @@ class LandingPage(QWebEngineView):
         if self.sm:
             try:
                 self.sm.set(section, key, json.loads(json_val))
+                self.settings_changed.emit()
             except Exception as e:
-                print(f"[save] {e}")
+                print(f"[bridge save] {e}")

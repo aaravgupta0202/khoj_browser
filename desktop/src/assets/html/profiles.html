@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Profiles</title>
+  <style>
+    
+        :root {
+            --bg-gradient-1: #0f1021;
+            --bg-gradient-2: #1f113a;
+            --bg-gradient-3: #110d29;
+            --panel-bg: rgba(22, 22, 38, 0.4);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-blur: blur(24px);
+            --text-primary: #ffffff;
+            --text-secondary: #9999b3;
+            --accent: #7c6af7;
+            --accent-hover: #9b8cff;
+            --success: #34d399;
+            --danger: #ff5e5e;
+            --warning: #ffaa00;
+        }
+
+        @keyframes bg-animate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+    
+    @keyframes bg-animate {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    
+    body {
+
+            background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3));
+            background-size: 200% 200%;
+            animation: bg-animate 15s ease infinite;
+            color: var(--text-primary);
+            min-height: 100vh;
+
+      margin: 0;
+      padding: 0;
+      
+      background-size: 200% 200%;
+      animation: bg-animate 15s ease infinite;
+      
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    
+    .header {
+      width: 100%;
+      padding: 60px 20px 40px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(124,106,247,0.1) 0%, transparent 100%);
+    }
+    
+    .header h1 {
+      margin: 0;
+      font-size: 36px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    
+    .header p {
+      color: var(--text-secondary);
+      margin-top: 12px;
+      font-size: 16px;
+    }
+    
+    .container {
+      width: 100%;
+      max-width: 900px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px;
+    }
+    
+    .profile-card {
+      background: var(--panel-bg);
+      backdrop-filter: var(--panel-blur);
+      -webkit-backdrop-filter: var(--panel-blur);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    
+    .profile-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .profile-card.active {
+      border-color: var(--success);
+      background: rgba(52, 211, 153, 0.05);
+      cursor: default;
+    }
+    
+    .profile-card.active:hover {
+      transform: none;
+    }
+    
+    .avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 600;
+      color: white;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    
+    .name {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    
+    .status {
+      font-size: 14px;
+      color: var(--text-secondary);
+      background: rgba(255,255,255,0.1);
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    
+    .active .status {
+      color: var(--success);
+      background: rgba(52, 211, 153, 0.1);
+    }
+    
+    .delete-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s, background 0.2s;
+    }
+    
+    .profile-card:hover .delete-btn:not(.hidden) {
+      opacity: 1;
+    }
+    
+    .delete-btn:hover {
+      background: rgba(255, 94, 94, 0.1);
+      color: var(--danger);
+    }
+    
+    .add-card {
+      background: transparent;
+      border: 2px dashed var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      color: var(--text-secondary);
+    }
+    
+    .add-card:hover {
+      border-color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+    
+    .add-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    
+    .modal {
+      background: #1a1a2e;
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 400px;
+    }
+    
+    .modal h2 {
+      margin-top: 0;
+      margin-bottom: 24px;
+    }
+    
+    .input-group {
+      margin-bottom: 20px;
+    }
+    
+    .input-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    
+    .input-group input {
+      width: 100%;
+      box-sizing: border-box;
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--panel-border);
+      padding: 12px 16px;
+      border-radius: 8px;
+      color: white;
+      font-size: 16px;
+      outline: none;
+    }
+    
+    .input-group input:focus {
+      border-color: var(--accent);
+    }
+    
+    .color-picker {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    
+    .color-option {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    
+    .color-option.selected {
+      border-color: white;
+      transform: scale(1.1);
+    }
+    
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 32px;
+    }
+    
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+    
+    .btn-cancel {
+      background: transparent;
+      color: var(--text-secondary);
+    }
+    
+    .btn-cancel:hover {
+      color: white;
+      background: rgba(255,255,255,0.05);
+    }
+    
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Profiles</h1>
+    <p>Seamlessly switch contexts. Each profile isolates your tabs, history, bookmarks, and settings.</p>
+  </div>
+  
+  <div class="container" id="profileContainer">
+    <!-- Rendered dynamically -->
+  </div>
+
+  <div class="modal-overlay" id="addModal">
+    <div class="modal">
+      <h2>New profile</h2>
+      <div class="input-group">
+        <label>profile Name</label>
+        <input type="text" id="wsName" placeholder="e.g. Work, Personal, Gaming" />
+      </div>
+      <div class="input-group">
+        <label>Theme Color</label>
+        <div class="color-picker" id="colorPicker">
+          <div class="color-option selected" style="background: #7c6af7" data-color="#7c6af7"></div>
+          <div class="color-option" style="background: #e879f9" data-color="#e879f9"></div>
+          <div class="color-option" style="background: #f97316" data-color="#f97316"></div>
+          <div class="color-option" style="background: #10b981" data-color="#10b981"></div>
+          <div class="color-option" style="background: #3b82f6" data-color="#3b82f6"></div>
+          <div class="color-option" style="background: #ef4444" data-color="#ef4444"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="createprofile()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedColor = '#7c6af7';
+    
+    document.querySelectorAll('.color-option').forEach(opt => {
+      opt.addEventListener('click', (e) => {
+        document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+        e.target.classList.add('selected');
+        selectedColor = e.target.getAttribute('data-color');
+      });
+    });
+
+    function showModal() {
+      document.getElementById('addModal').style.display = 'flex';
+      document.getElementById('wsName').focus();
+    }
+    
+    function closeModal() {
+      document.getElementById('addModal').style.display = 'none';
+      document.getElementById('wsName').value = '';
+    }
+    
+    function createprofile() {
+      const name = document.getElementById('wsName').value.trim();
+      if (!name) return;
+      
+      if (window._khoj) {
+        window._khoj.create_profile(name, selectedColor);
+      }
+      closeModal();
+    }
+    
+    function switchprofile(name) {
+      if (window._khoj) {
+        window._khoj.switch_profile(name);
+      }
+    }
+    
+    function deleteprofile(e, name) {
+      e.stopPropagation();
+      if (confirm(`Are you sure you want to delete the profile "${name}"? This will permanently erase its history and bookmarks.`)) {
+        if (window._khoj) window._khoj.delete_profile(name);
+      }
+    }
+
+    function refreshData(jsonStr) {
+      const data = JSON.parse(jsonStr);
+      const container = document.getElementById('profileContainer');
+      container.innerHTML = '';
+      
+      data.profiles.forEach(p => {
+        const card = document.createElement('div');
+        card.className = `profile-card ${p.is_current ? 'active' : ''}`;
+        if (!p.is_current) {
+          card.onclick = () => switchprofile(p.name);
+        }
+        
+        let delBtn = '';
+        if (p.name !== 'Default' && data.profiles.length > 1 && !p.is_current) {
+            delBtn = `
+            <button class="delete-btn" onclick="deleteprofile(event, '${p.name}')" title="Delete profile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>`;
+        }
+        
+        card.innerHTML = `
+          ${delBtn}
+          <div class="avatar" style="background: ${p.color}">${p.initials}</div>
+          <div class="name">${p.name}</div>
+          <div class="status">${p.is_current ? 'Active Now' : 'Click to Switch'}</div>
+        `;
+        container.appendChild(card);
+      });
+      
+      // Add profile Card
+      const addCard = document.createElement('div');
+      addCard.className = 'profile-card add-card';
+      addCard.onclick = showModal;
+      addCard.innerHTML = `
+        <div class="add-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="name">New profile</div>
+      `;
+      container.appendChild(addCard);
+    }
+  </script>
+</body>
+</html>
