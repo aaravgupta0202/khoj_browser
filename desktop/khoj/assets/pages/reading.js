@@ -1,0 +1,5 @@
+import { api, h, icon, btn, ibtn, show, empty, title, ago, on } from './khoj.js';
+title('Reading list'); const body = h('div');
+async function load() { const all = await api('reading'); const part = (l, items) => items.length > 0 && h('section', h('h2', l), h('div.list', items.map(r => h('div.item', h('div.grow', h('a.t', { href: r.url }, h('div.clip', { class: r.done ? 'muted' : '' }, r.title)), h('div.muted.small.clip', `${new URL(r.url).hostname}, saved ${ago(r.added)}`)), ibtn(r.done ? 'undo-2' : 'check', r.done ? 'Mark unread' : 'Mark as read', () => api('reading_set', { url: r.url, done: !r.done }).then(load)), ibtn('x', 'Remove', () => api('reading_delete', { url: r.url }).then(load))))));
+  body.replaceChildren(...(all.length ? [part('To read', all.filter(r => !r.done)), part('Read', all.filter(r => r.done))].filter(Boolean) : [empty('Nothing saved to read', 'Press Ctrl+Shift+D on a page, or right-click a link, to keep it for later.')])); }
+show(h('div.page', h('header', h('h1', 'Reading list')), body)); load(); on('reading', load);

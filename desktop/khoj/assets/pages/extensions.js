@@ -1,0 +1,12 @@
+import { api, h, icon, btn, ibtn, show, empty, title, form, toast, attempt, confirmBox, sw, on } from './khoj.js';
+title('Extensions');
+const body = h('div'); const install = (m, args) => attempt(async () => { const a = args ? await args() : {}; if (!a) return; toast('Installing…'); const r = await api(m, a); if (r) toast(`${r.name} installed`); else document.getElementById('toast')?.remove(); load(); });
+async function load() {
+  const items = await api('extensions');
+  body.replaceChildren(items.length ? h('div.list', items.map(e => h('div.item', { style: 'padding:14px 6px;align-items:flex-start' }, e.icon ? h('img.fav', { src: e.icon, alt: '', style: 'width:32px;height:32px' }) : icon('puzzle'), h('div.grow', h('div', e.name, h('span.muted.small', '  ' + e.version)), h('div.muted.small', e.description),
+    (e.permissions.length > 0 || e.hosts.length > 0) && h('div.muted.small', { style: 'margin-top:4px' }, 'Can use: ' + [...e.permissions, ...e.hosts.slice(0, 4)].join(', ')), e.unsupported.length > 0 && h('div.small.warn', { style: 'margin-top:4px' }, `May not work. It needs ${e.unsupported.join(', ')}, which this engine lacks.`), e.error && h('div.small.bad', e.error)),
+    e.popup && e.enabled && btn('Open', () => api('open', { url: e.popup, new: true })), sw(e.enabled, v => api('extension_enable', { id: e.id, on: v }), `Enable ${e.name}`), ibtn('trash-2', 'Remove', async () => { if (await confirmBox(`Remove ${e.name}?`, 'Its saved data is deleted too.', 'Remove')) { await api('extension_remove', { id: e.id }); setTimeout(load, 300); } })))) : empty('No extensions installed', 'Add one from the Chrome Web Store by pasting its link, or install a package from your computer.'));
+}
+show(h('div.page', h('header', h('h1', 'Extensions'), btn('Add from Web Store', install('extension_store', () => form('Add from the Chrome Web Store', [{ name: 'text', label: 'Link or extension ID', required: true, placeholder: 'https://chromewebstore.google.com/detail/…' }], 'Install')), { icon: 'plus', cls: 'main' }), btn('From file', install('extension_file')), btn('From folder', install('extension_folder'))), body,
+  h('p.muted.small', { style: 'margin-top:22px;max-width:68ch' }, 'Extension support in this engine is young. Manifest V3 extensions that change how pages look or behave usually work. Ones that manage tabs, menus or network rules often do not. Ad blocking is built into Khoj, so you do not need an extension for it.')));
+load(); on('extensions', load);

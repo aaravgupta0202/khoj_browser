@@ -1,45 +1,102 @@
-# Khoj Browser 🌐
+<img src="desktop/khoj/assets/brand/khoj.png" alt="" width="88">
 
-**Khoj Browser** is a modern, premium, privacy-first desktop web browser built with Python and PyQt5. Designed to merge the simplicity of Chrome, the aesthetics of Arc, and the customizability of Zen Browser, Khoj delivers a blazing fast and beautiful browsing experience.
+# Khoj Browser
 
-![Khoj Browser](desktop/src/assets/icons/browser/khoj_final.png)
+A desktop web browser with vertical tabs, workspaces, real ad blocking and a look you can change. Built with Python, PySide6 and Chromium (Qt WebEngine).
 
-## ✨ Features
-- **Premium UI/UX:** Glassmorphism, smooth animations, dynamic color themes, and rounded corners for a polished feel.
-- **Privacy First:** Built-in adblocker, tracking protection, and HTTPS-only mode.
-- **Advanced Tab Management:** Pin tabs, group tabs by color, mute audio, and sleep inactive tabs to save memory.
-- **Productivity Workspaces:** Contextual environments for work, personal, and research.
-- **AI Integrations:** A collapsible persistent sidebar with native AI assistant integration.
-- **Developer Tools:** Comprehensive web inspector, flags page (`khoj://flags`), and performance monitoring (`khoj://performance`).
+Free and open source. Made by **Aarav Gupta** ([portfolio](https://aarav-cc.netlify.app/), [LinkedIn](https://www.linkedin.com/in/aarav-gupta-230269375/)).
 
-## 🚀 Getting Started
+![New tab page](docs/screenshots/new-tab.png)
 
-### Prerequisites
-- Python 3.9+
-- pip (Python package manager)
+## Download
 
-### Installation
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/khoj-browser.git
-   cd khoj-browser
-   ```
+Get the latest version from [Releases](https://github.com/aaravgupta0202/khoj_browser/releases/latest).
 
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+- **Windows 10 and 11 (64-bit):** run `Khoj-Setup-….exe`. It asks which drive and folder to use, adds shortcuts, and can be uninstalled from Windows Settings. The setup is not signed with a paid certificate, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- **Android 8 or later:** open `Khoj-…-Android.apk` on the phone and allow installing from that source.
 
-3. Run the browser:
-   ```bash
-   python desktop/src/main.py
-   ```
+## Features
 
-## 🛠️ Architecture
-Khoj is built on **PyQt5** and **QtWebEngine** (Chromium). The core architecture is modular, separating the UI components, internal `khoj://` pages, and the browser engine logic.
+- **Tabs:** vertical or horizontal, with pinning, renaming and drag to reorder. Ctrl+click or Shift+click picks several tabs to group, split, bookmark, sleep or close together. Drag a tab into another window, or drop a whole window onto another one to combine them. Pages keep running while they move.
+- **Groups and sessions:** coloured tab groups, by hand or by site. Save a group and close it, or save every open window as a session, and open them again later. The Tabs page (Ctrl+Shift+A) searches all of it.
+- **Bookmarks:** nested, coloured folders, tags, drag and drop, undo, opening a folder as a tab group, and a check for duplicates and dead links.
+- **Video and music:** YouTube, Spotify, Netflix and similar sites open in the Edge engine that is part of Windows, which has the video and sound formats they need. Khoj's blocking, passwords and downloads work there too, and you can switch engines per site from the address bar.
+- **Split view:** up to four tabs at once in columns, rows or a grid. Drag a tab onto the page to add it. A split stays together when you switch away, and comes back after a restart.
+- **Workspaces:** separate sets of tabs. A workspace can have its own cookies and logins.
+- **Protection:** ads, trackers, pop-up ads and cookie notices blocked with the EasyList, uBlock Origin and Brave lists, including the page scripts that YouTube and Twitch ads need. Fingerprints are blurred, tracking redirects skipped, disguised trackers uncovered and known malware sites blocked. You can also block adult or gambling sites, or any site you choose. Public websites cannot reach your router or programs on your computer, risky downloads wait for your approval, and look-alike addresses are shown as they are. The privacy report shows what was blocked.
+- **Passwords:** saved with AES-256 encryption and filled in for you. Khoj flags weak, reused and breached ones.
+- **Look:** eight themes, light and dark, your own colours, corner rounding, density, toolbar buttons and shortcuts.
+- **New tab page:** search, quick links, weather, news, live scores and to-dos. Turn off whatever you don't want.
+- **Tools:** command palette (Ctrl+K), reader view, notes, reading list, assistant, task manager, find in page, per-site styles, element hiding, read aloud, whole-page screenshots, mouse gestures, sound controls for every tab, and web panels beside the page.
+- **Assistant:** chats, and summarises the page beside it. It runs model files (GGUF) from a folder or USB drive with llama.cpp, or uses Ollama, LM Studio, or your own API key for OpenAI, Gemini, OpenRouter and similar services.
+- **Light on memory:** unused tabs go to sleep, sooner when the computer runs low, but never while they play sound or hold unsent text. A local model leaves memory after five quiet minutes.
+- **Motion:** smooth transitions throughout, which follow the Windows animation setting and can be turned off.
 
-## 🤝 Contributing
-Contributions are welcome! Whether you're fixing bugs, adding new features, or improving documentation, please read `CONTRIBUTING.md` before making a pull request.
+| | |
+|---|---|
+| ![Split view and tab groups](docs/screenshots/split-view.png) | ![Settings](docs/screenshots/settings.png) |
+| ![Reader view](docs/screenshots/reader.png) | ![Command palette](docs/screenshots/command-palette.png) |
 
-## 📄 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Run it from source
+
+You need Python 3.10 or later.
+
+```bash
+git clone https://github.com/aaravgupta0202/khoj_browser.git
+cd khoj_browser/desktop
+pip install -r requirements.txt
+python -m khoj
+```
+
+Add `--private` for a private window or `--profile NAME` for a separate profile. To build a standalone app, run `pip install pyinstaller`, then `python build_exe.py`. The app lands in `builds/Khoj`, and on Windows a Khoj shortcut appears on the desktop. `python build_exe.py --setup` also makes the setup file, with [Inno Setup](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup.7`).
+
+### Use a model on your own computer
+
+1. Put `.gguf` model files in a folder, and the [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) program in it or next to it, in a folder named `llama.cpp`.
+2. In Khoj, open Settings, Assistant, and choose **Find for me** or **Choose folder**. Khoj suggests the model that suits your graphics card.
+
+Khoj has been tested on Windows 11. The code has macOS and Linux paths, but they are untested.
+
+## Khoj for Android
+
+A separate, native app in [android/](android/), written in Kotlin on Android's own Chromium (WebView). The APK is about 1.6 MB and runs on Android 8 or later.
+
+![Khoj on Android: start page, grouped tabs, a warning about a bad certificate, and colour settings](docs/screenshots/android.png)
+
+It blocks ads and trackers with the same lists as the desktop app, including YouTube's. It also has tab groups, private tabs, bookmarks with folders, history, downloads, a reader, dark pages, eight colour themes and an assistant that uses your own API key or a model server on your computer. Bookmark files move between phone and desktop with Import and Export.
+
+To build it you need JDK 21 and the Android SDK (platform 36):
+
+```bash
+cd android
+./gradlew assembleRelease        # app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest      # rules for blocking and addresses
+python tests/phone.py            # drives the debug build on a phone or emulator
+```
+
+To sign with your own key, put `file`, `password` and `alias` in `android/keystore.properties`. Neither that file nor the key is committed. Without them the build uses the debug key.
+
+Limits on Android:
+
+- Private tabs need Android System WebView with profile support. Version 133 has it, 113 does not.
+- WebView sends the app's package name to sites in some versions, even though Khoj asks it not to.
+- WebView does not let apps filter WebSocket connections.
+- There are no extensions, sync or saved-password manager. Android's own autofill works in pages.
+
+## Known limits
+
+These apply to the desktop app.
+
+- The PySide6 build of Chromium cannot play H.264 video or AAC sound. On Windows, Khoj opens known video and music sites in the Edge engine (WebView2) instead, and offers it when another site needs it. YouTube and Spotify were tested; Netflix and Prime Video were not. On macOS and Linux those formats don't play.
+- Fingerprint blurring, Khoj's encrypted DNS setting and extensions don't work in tabs that use the Edge engine. You can turn that engine off in Settings, Web pages.
+- Google Search may show a robot check, so DuckDuckGo is the default. You can change it in Settings.
+- Only Manifest V3 extensions load, and many Chrome extension features are missing from the engine.
+- YouTube changes how it serves ads often. If ads come back, choose Settings, Privacy and security, Update lists now. Spotify's sound ads have not been tested.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [desktop/ARCHITECTURE.md](desktop/ARCHITECTURE.md). Run `python tests/run.py` from `desktop/` before opening a pull request.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

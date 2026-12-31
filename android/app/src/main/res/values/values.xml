@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Khoj</string>
+    <string name="search">Search in Khoj</string>
+    <color name="launcher">#121022</color>
+    <style name="Theme.Khoj" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/launcher</item>
+        <item name="android:isLightTheme">false</item>
+    </style>
+    <style name="Theme.Khoj.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launcher</item>
+        <item name="android:isLightTheme">true</item>
+    </style>
+</resources>
