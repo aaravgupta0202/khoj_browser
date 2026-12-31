@@ -1,5 +1,5 @@
 """Blocking beyond plain filter rules: scriptlets, stand-ins, element rules, pop-ups, blocked sites, redirects, fingerprints."""
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QObject, QPoint, Qt
 from PySide6.QtTest import QTest
 
 from driver import drive, serve
@@ -124,7 +124,8 @@ def steps(app, check):
     yield lambda: t.title.startswith("had")
     yield 300
     w.close_tab(t)
-    yield 900
+    yield 500       # cookies go after 400 ms
+    yield lambda: not app.findChildren(QObject, "forgetting")
     t = w.new_tab(A + "/store")
     yield lambda: t.title.startswith("had")
     check("site forgotten after closing", t.title == "had:-", t.title)
@@ -135,7 +136,8 @@ def steps(app, check):
     t.sleep()
     check("the tab sleeps", t.page.lifecycleState() == t.page.LifecycleState.Discarded, t.page.lifecycleState())
     w.close_tab(t)
-    yield 900
+    yield 500       # cookies go after 400 ms
+    yield lambda: not app.findChildren(QObject, "forgetting")
     t = w.new_tab(A + "/store")
     yield lambda: t.title.startswith("had")
     check("a sleeping site is forgotten too", t.title == "had:-", t.title)

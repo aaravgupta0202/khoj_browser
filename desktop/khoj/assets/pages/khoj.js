@@ -76,9 +76,10 @@ window.khojChanged = (topic, detail) => {
   if (topic === 'theme') { const l = document.getElementById('theme'); l.href = '/_/theme.css?' + Date.now(); }
   (listeners[topic] || []).forEach(f => f(detail));
 };
+export const word = height => h('span.word', { role: 'img', 'aria-label': 'Khoj', style: `height:${height}px` });
 export function aboutKhoj(version) {
   const out = (label, href, name) => h('a.btn', { href, title: href }, name && icon(name), label);
-  return h('div.aboutbox', h('div.row', h('img', { src: '/_/brand/khoj.png', alt: '' }), h('div', h('b', 'Khoj Browser'), h('div.muted.small', version ? `Version ${version}, for Windows` : ''))),
+  return h('div.aboutbox', h('div.row', h('img', { src: '/_/brand/khoj.png', alt: '' }), h('div', word(34), h('div.muted.small', version ? `Version ${version}, for Windows` : ''))),
     h('p', '“Khoj” is Hindi for search, or discovery. It is a free browser built to be easy to use and shaped by whoever uses it: the look, the tabs, the start page and the tools are all yours to change. Your data stays on your own computer.'),
     h('p', 'Khoj is open source under the MIT licence. Anyone can read the code, change it and help to improve it.'),
     h('div.row.wrap', out('Source code', 'https://github.com/aaravgupta0202/khoj_browser', 'code'), out('Report a problem', 'https://github.com/aaravgupta0202/khoj_browser/issues', 'triangle-alert')),

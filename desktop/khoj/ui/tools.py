@@ -262,7 +262,12 @@ class ToolsMixin:
         self.app.edge.delete_host(host)
         # the tab's own page is on its way out, or asleep; an empty page at the same address reaches the same storage without a request
         page = QWebEnginePage(profile, self.app)
-        page.loadFinished.connect(lambda _: page.runJavaScript("try{localStorage.clear();indexedDB.databases().then(d=>d.forEach(x=>indexedDB.deleteDatabase(x.name)))}catch{}"))
+        page.setObjectName("forgetting")
+        page.loadFinished.connect(lambda _: page.runJavaScript(
+            "(async()=>{try{localStorage.clear();const gone=x=>new Promise(r=>{const q=indexedDB.deleteDatabase(x.name);q.onsuccess=q.onerror=r});"
+            "await Promise.all((await indexedDB.databases()).map(gone))}finally{document.title='forgotten'}})()"))
+        # it stays until the data is gone, however slow the computer is; a minute is only for a page that never loads
+        page.titleChanged.connect(lambda title: title == "forgotten" and page.deleteLater())
         page.setHtml("", QUrl(url))
-        QTimer.singleShot(5000, page, page.deleteLater)
+        QTimer.singleShot(60000, page, page.deleteLater)
         QTimer.singleShot(400, lambda: jar.delete_host(host, exact=False))

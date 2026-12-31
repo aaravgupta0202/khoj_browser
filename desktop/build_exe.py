@@ -55,7 +55,9 @@ def setup():
     (HERE / "build").mkdir(exist_ok=True)
     large = Image.new("RGB", (656, 1256), "#0b0b0c")
     big = logo.resize((560, 560))
-    large.paste(big, (48, 348), big)
+    large.paste(big, (48, 230), big)
+    word = Image.open(HERE / "khoj/assets/brand/khoj-word.png").convert("RGBA").resize((400, 178))
+    large.paste(word, (128, 830), word)
     large.save(HERE / "build/wizard-large.png")
     logo.resize((256, 256)).save(HERE / "build/wizard-small.png")
     version = re.search(r'__version__ = "(.+)"', (HERE / "khoj/__init__.py").read_text("utf8"))[1]

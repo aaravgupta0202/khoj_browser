@@ -1,4 +1,4 @@
-<img src="desktop/khoj/assets/brand/khoj.png" alt="" width="88">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/khoj-dark.svg"><img src="docs/khoj-light.svg" alt="Khoj" width="240"></picture>
 
 # Khoj Browser
 
