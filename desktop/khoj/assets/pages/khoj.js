@@ -79,7 +79,7 @@ window.khojChanged = (topic, detail) => {
 export function aboutKhoj(version) {
   const out = (label, href, name) => h('a.btn', { href, title: href }, name && icon(name), label);
   return h('div.aboutbox', h('div.row', h('img', { src: '/_/brand/khoj.png', alt: '' }), h('div', h('b', 'Khoj Browser'), h('div.muted.small', version ? `Version ${version}, for Windows` : ''))),
-    h('p', '“Khoj” is Hindi for search, or discovery. It is a free, private web browser that blocks ads and trackers, keeps your data on your own computer and can be shaped to your taste.'),
+    h('p', '“Khoj” is Hindi for search, or discovery. It is a free browser built to be easy to use and shaped by whoever uses it: the look, the tabs, the start page and the tools are all yours to change. Your data stays on your own computer.'),
     h('p', 'Khoj is open source under the MIT licence. Anyone can read the code, change it and help to improve it.'),
     h('div.row.wrap', out('Source code', 'https://github.com/aaravgupta0202/khoj_browser', 'code'), out('Report a problem', 'https://github.com/aaravgupta0202/khoj_browser/issues', 'triangle-alert')),
     h('div.maker', h('div', h('div.muted.small', 'Made by'), h('b', 'Aarav Gupta')), h('span.grow'), out('Portfolio', 'https://aarav-cc.netlify.app/', 'globe'), out('LinkedIn', 'https://www.linkedin.com/in/aarav-gupta-230269375/', 'briefcase')));

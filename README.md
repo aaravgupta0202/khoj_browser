@@ -2,9 +2,9 @@
 
 # Khoj Browser
 
-A desktop web browser with vertical tabs, workspaces, real ad blocking and a look you can change. Built with Python, PySide6 and Chromium (Qt WebEngine).
+An open source browser that is easy to use and yours to customise. Choose where the tabs go, how it looks, what the start page shows and which tools stay within reach.
 
-Free and open source. Made by **Aarav Gupta** ([portfolio](https://aarav-cc.netlify.app/), [LinkedIn](https://www.linkedin.com/in/aarav-gupta-230269375/)).
+Free, for Windows and Android. Made by **Aarav Gupta** ([portfolio](https://aarav-cc.netlify.app/), [LinkedIn](https://www.linkedin.com/in/aarav-gupta-230269375/)).
 
 ![New tab page](docs/screenshots/new-tab.png)
 
@@ -17,18 +17,18 @@ Get the latest version from [Releases](https://github.com/aaravgupta0202/khoj_br
 
 ## Features
 
-- **Tabs:** vertical or horizontal, with pinning, renaming and drag to reorder. Ctrl+click or Shift+click picks several tabs to group, split, bookmark, sleep or close together. Drag a tab into another window, or drop a whole window onto another one to combine them. Pages keep running while they move.
-- **Groups and sessions:** coloured tab groups, by hand or by site. Save a group and close it, or save every open window as a session, and open them again later. The Tabs page (Ctrl+Shift+A) searches all of it.
-- **Bookmarks:** nested, coloured folders, tags, drag and drop, undo, opening a folder as a tab group, and a check for duplicates and dead links.
-- **Video and music:** YouTube, Spotify, Netflix and similar sites open in the Edge engine that is part of Windows, which has the video and sound formats they need. Khoj's blocking, passwords and downloads work there too, and you can switch engines per site from the address bar.
-- **Split view:** up to four tabs at once in columns, rows or a grid. Drag a tab onto the page to add it. A split stays together when you switch away, and comes back after a restart.
-- **Workspaces:** separate sets of tabs. A workspace can have its own cookies and logins.
-- **Protection:** ads, trackers, pop-up ads and cookie notices blocked with the EasyList, uBlock Origin and Brave lists, including the page scripts that YouTube and Twitch ads need. Fingerprints are blurred, tracking redirects skipped, disguised trackers uncovered and known malware sites blocked. You can also block adult or gambling sites, or any site you choose. Public websites cannot reach your router or programs on your computer, risky downloads wait for your approval, and look-alike addresses are shown as they are. The privacy report shows what was blocked.
-- **Passwords:** saved with AES-256 encryption and filled in for you. Khoj flags weak, reused and breached ones.
 - **Look:** eight themes, light and dark, your own colours, corner rounding, density, toolbar buttons and shortcuts.
 - **New tab page:** search, quick links, weather, news, live scores and to-dos. Turn off whatever you don't want.
+- **Tabs:** vertical or horizontal, with pinning, renaming and drag to reorder. Ctrl+click or Shift+click picks several tabs to group, split, bookmark, sleep or close together. Drag a tab into another window, or drop a whole window onto another one to combine them. Pages keep running while they move.
+- **Groups and sessions:** coloured tab groups, by hand or by site. Save a group and close it, or save every open window as a session, and open them again later. The Tabs page (Ctrl+Shift+A) searches all of it.
+- **Split view:** up to four tabs at once in columns, rows or a grid. Drag a tab onto the page to add it. A split stays together when you switch away, and comes back after a restart.
+- **Workspaces:** separate sets of tabs. A workspace can have its own cookies and logins.
+- **Bookmarks:** nested, coloured folders, tags, drag and drop, undo, opening a folder as a tab group, and a check for duplicates and dead links.
 - **Tools:** command palette (Ctrl+K), reader view, notes, reading list, assistant, task manager, find in page, per-site styles, element hiding, read aloud, whole-page screenshots, mouse gestures, sound controls for every tab, and web panels beside the page.
+- **Video and music:** YouTube, Spotify, Netflix and similar sites open in the Edge engine that is part of Windows, which has the video and sound formats they need. Khoj's blocking, passwords and downloads work there too, and you can switch engines per site from the address bar.
 - **Assistant:** chats, and summarises the page beside it. It runs model files (GGUF) from a folder or USB drive with llama.cpp, or uses Ollama, LM Studio, or your own API key for OpenAI, Gemini, OpenRouter and similar services.
+- **Passwords:** saved with AES-256 encryption and filled in for you. Khoj flags weak, reused and breached ones.
+- **Protection:** ads, trackers, pop-up ads and cookie notices blocked with the EasyList, uBlock Origin and Brave lists, including the page scripts that YouTube and Twitch ads need. Fingerprints are blurred, tracking redirects skipped, disguised trackers uncovered and known malware sites blocked. You can also block adult or gambling sites, or any site you choose. Public websites cannot reach your router or programs on your computer, risky downloads wait for your approval, and look-alike addresses are shown as they are. The privacy report shows what was blocked.
 - **Light on memory:** unused tabs go to sleep, sooner when the computer runs low, but never while they play sound or hold unsent text. A local model leaves memory after five quiet minutes.
 - **Motion:** smooth transitions throughout, which follow the Windows animation setting and can be turned off.
 
@@ -39,7 +39,7 @@ Get the latest version from [Releases](https://github.com/aaravgupta0202/khoj_br
 
 ## Run it from source
 
-You need Python 3.10 or later.
+The desktop app is built with Python, PySide6 and Chromium (Qt WebEngine). You need Python 3.10 or later.
 
 ```bash
 git clone https://github.com/aaravgupta0202/khoj_browser.git
@@ -63,7 +63,7 @@ A separate, native app in [android/](android/), written in Kotlin on Android's o
 
 ![Khoj on Android: start page, grouped tabs, a warning about a bad certificate, and colour settings](docs/screenshots/android.png)
 
-It blocks ads and trackers with the same lists as the desktop app, including YouTube's. It also has tab groups, private tabs, bookmarks with folders, history, downloads, a reader, dark pages, eight colour themes and an assistant that uses your own API key or a model server on your computer. Bookmark files move between phone and desktop with Import and Export.
+It has eight colour themes, an address bar at the top or bottom, tab groups, private tabs, bookmarks with folders, history, downloads, a reader, dark pages, protection from ads and trackers, and an assistant that uses your own API key or a model server on your computer. Bookmark files move between phone and desktop with Import and Export.
 
 To build it you need JDK 21 and the Android SDK (platform 36):
 

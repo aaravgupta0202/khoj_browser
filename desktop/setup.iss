@@ -71,7 +71,7 @@ Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj"; ValueType: string;
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj\DefaultIcon"; ValueType: string; ValueData: "{app}\{#Exe},0"; Tasks: browser
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj\shell\open\command"; ValueType: string; ValueData: """{app}\{#Exe}"""; Tasks: browser
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Khoj"; Tasks: browser
-Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "A private web browser that blocks ads and trackers"; Tasks: browser
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "An open source browser that is easy to use and yours to customise"; Tasks: browser
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\{#Exe},0"; Tasks: browser
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "KhojHTML"; Tasks: browser
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Khoj\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "KhojHTML"; Tasks: browser
@@ -86,6 +86,6 @@ Filename: "{app}\{#Exe}"; Description: "Open Khoj"; Flags: nowait postinstall sk
 Type: dirifempty; Name: "{app}"
 
 [Messages]
-WelcomeLabel2=This puts [name/ver] on your computer.%n%nKhoj is a free, open source browser that blocks ads and trackers. It was made by Aarav Gupta.%n%nYou can choose the drive and folder on one of the next pages.
+WelcomeLabel2=This puts [name/ver] on your computer.%n%nKhoj is a free, open source browser that is easy to use and yours to customise. It was made by Aarav Gupta.%n%nYou can choose the drive and folder on one of the next pages.
 SelectDirLabel3=Choose the drive and folder for [name].
 FinishedLabel=Khoj is ready. Your bookmarks, history and passwords are kept in the .khoj folder of your user account, and stay there if you uninstall Khoj.
