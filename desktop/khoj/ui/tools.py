@@ -4,8 +4,9 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QProcess, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPoint, QProcess, Qt, QTimer, QUrl
 from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPainterPath, QPen
+from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QWidget
 
 from ..core.guard import plain
@@ -251,13 +252,17 @@ class ToolsMixin:
                 self.offer_other_browser(tab, name)
 
     # leaving a site without a trace ----------------------------------------------------------
-    def forget_if_last(self, host, page, private):
+    def forget_if_last(self, host, url, profile, private):
         """After the last tab on a site set to be forgotten closes, delete what it stored."""
         if private or not host or not self.app.store.site(host, "forget"):
             return
         if any(t.host == host for w in self.app.windows for t in w.tabs):
             return
-        jar = self.app.cookies(page.home)
+        jar = self.app.cookies(profile)
         self.app.edge.delete_host(host)
-        page.runJavaScript("try{localStorage.clear();sessionStorage.clear();indexedDB.databases?.().then(d=>d.forEach(x=>indexedDB.deleteDatabase(x.name)))}catch{}")
+        # the tab's own page is on its way out, or asleep; an empty page at the same address reaches the same storage without a request
+        page = QWebEnginePage(profile, self.app)
+        page.loadFinished.connect(lambda _: page.runJavaScript("try{localStorage.clear();indexedDB.databases().then(d=>d.forEach(x=>indexedDB.deleteDatabase(x.name)))}catch{}"))
+        page.setHtml("", QUrl(url))
+        QTimer.singleShot(5000, page, page.deleteLater)
         QTimer.singleShot(400, lambda: jar.delete_host(host, exact=False))

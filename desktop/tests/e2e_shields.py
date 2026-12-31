@@ -128,6 +128,20 @@ def steps(app, check):
     t = w.new_tab(A + "/store")
     yield lambda: t.title.startswith("had")
     check("site forgotten after closing", t.title == "had:-", t.title)
+    t.page.runJavaScript("new Promise(r=>{const q=indexedDB.open('left',1);q.onsuccess=()=>{q.result.close();document.title='db'}})")
+    yield lambda: t.title == "db"
+    w.new_tab()
+    yield 300
+    t.sleep()
+    check("the tab sleeps", t.page.lifecycleState() == t.page.LifecycleState.Discarded, t.page.lifecycleState())
+    w.close_tab(t)
+    yield 900
+    t = w.new_tab(A + "/store")
+    yield lambda: t.title.startswith("had")
+    check("a sleeping site is forgotten too", t.title == "had:-", t.title)
+    t.page.runJavaScript("indexedDB.databases().then(d=>document.title='dbs'+d.length)")
+    yield lambda: t.title.startswith("dbs")
+    check("and so are its databases", t.title == "dbs0", t.title)
     app.store.set_site("one.localhost", "forget", None)
     yield 300
     w.close_tab(t)

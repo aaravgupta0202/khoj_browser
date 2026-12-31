@@ -85,7 +85,8 @@ class BrowserWindow(MergeMixin, SplitMixin, ToolsMixin, CollectMixin, QWidget):
         self.setWindowTitle("Khoj")
         self.setWindowIcon(theme.brand("khoj"))
         self.setMinimumSize(560, 400)
-        self.narrow = self.tiny = self.slim = False
+        self.narrow = self.tiny = self.slim = self._ready = False
+        self.side_width = 0
         self.setAcceptDrops(True)
         if not app.settings["look.system_titlebar"]:
             self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
@@ -94,11 +95,15 @@ class BrowserWindow(MergeMixin, SplitMixin, ToolsMixin, CollectMixin, QWidget):
         self._marks_timer = QTimer(self, singleShot=True, interval=120)      # another width, another number of bookmarks that fit
         self._marks_timer.timeout.connect(self.refresh_bookmarks)
         self._build()
-        self.resize(1320, 860)
+        room = self.screen().availableGeometry()
+        self.resize(min(1320, room.width()), min(860, room.height()))
         if not app.settings["look.system_titlebar"]:
             adopt(self)
         self.apply_theme()
         self.layout_chrome()
+        self._ready = True          # Windows may resize the window before this point, on a small screen for example
+        if self._fit():
+            self.layout_chrome()
         self.bind_keys()
         if state:
             self._restore(state)
@@ -226,6 +231,8 @@ class BrowserWindow(MergeMixin, SplitMixin, ToolsMixin, CollectMixin, QWidget):
 
     def layout_chrome(self):
         """Arrange sidebar, tabs and buttons for the current settings."""
+        if not shiboken6.isValid(self.strip):       # closed meanwhile
+            return
         s = self.app.settings
         vertical = s["layout.tabs"] == "vertical"
         native = s["look.system_titlebar"]
@@ -394,16 +401,22 @@ class BrowserWindow(MergeMixin, SplitMixin, ToolsMixin, CollectMixin, QWidget):
         super().changeEvent(e)
 
     def resizeEvent(self, e):
+        if not self._ready:
+            return
         self._place_floating()
-        # a small window gives its space to the page: the sidebar tucks away and spare buttons go to the menu
-        narrow, tiny = self.width() < (840 if self.narrow else 780), self.width() < (680 if self.tiny else 640)
-        # what is left beside the sidebar; the address needs room more than the spare buttons do
-        slim = self.width() - (0 if narrow or self.app.settings["layout.compact"] else self.side_width) < (860 if self.private else 780) + 40 * self.slim
-        if (narrow, tiny, slim) != (self.narrow, self.tiny, self.slim):
-            self.narrow, self.tiny, self.slim = narrow, tiny, slim
+        if self._fit():
             QTimer.singleShot(0, self.layout_chrome)
         elif e.oldSize().width() != self.width():
             self._marks_timer.start()
+
+    def _fit(self):
+        """A small window gives its space to the page: the sidebar tucks away and spare buttons go to the menu. True if that changes anything."""
+        narrow, tiny = self.width() < (840 if self.narrow else 780), self.width() < (680 if self.tiny else 640)
+        # what is left beside the sidebar; the address needs room more than the spare buttons do
+        slim = self.width() - (0 if narrow or self.app.settings["layout.compact"] else self.side_width) < (860 if self.private else 780) + 40 * self.slim
+        before, now = (self.narrow, self.tiny, self.slim), (narrow, tiny, slim)
+        self.narrow, self.tiny, self.slim = now
+        return now != before
 
     def _place_floating(self):
         if not shiboken6.isValid(self.address):      # closed meanwhile
@@ -567,7 +580,7 @@ class BrowserWindow(MergeMixin, SplitMixin, ToolsMixin, CollectMixin, QWidget):
             self.closed.append((tab.to_dict(), self.tabs.index(tab)))
             self.closed = self.closed[-50:]
         mates = self.visible_tabs()
-        page, host = tab.page, tab.host
+        url, host = tab.url, tab.host
         if tab is self.current:
             near = [t for t in mates if t is not tab]
             tiles = [t for t in self.shown_tabs if t is not tab]
@@ -590,8 +603,7 @@ class BrowserWindow(MergeMixin, SplitMixin, ToolsMixin, CollectMixin, QWidget):
         else:
             self.tabs.remove(tab)
         self.last_in = {k: v for k, v in self.last_in.items() if v is not tab}
-        if page:
-            self.forget_if_last(host, page, self.private)
+        self.forget_if_last(host, url, self.profile_for(tab.workspace), self.private)
         tab.dispose()
         self._show_panes()
         self.refresh_tabs()

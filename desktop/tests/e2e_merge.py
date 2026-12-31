@@ -2,7 +2,8 @@
 import ctypes
 import sys
 
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, QSize
+from PySide6.QtGui import QResizeEvent
 
 from driver import drive, serve
 from khoj.ui import merge
@@ -58,5 +59,34 @@ def steps(app, check):
     check("one window is left, with all the tabs", app.windows == [w] and len(w.tabs) == n + m, [t.url for t in w.tabs])
     check("pages moved without loading again", b.view is view and not b.loading and b.window is w)
 
+
+    # a small screen: Windows shrinks the window while it is still being made
+    from khoj.ui import window
+    real = window.adopt
+    for size in ((1000, 640), (600, 420)):
+        def adopt(widget, size=size):
+            widget.resize(*size)
+            widget.winId()
+            app.qt.sendEvent(widget, QResizeEvent(QSize(*size), QSize(1320, 860)))
+            real(widget)
+        window.adopt = adopt
+        try:
+            small = app.open_window()
+            ok = True
+        except Exception as e:
+            small, ok = None, repr(e)[-160:]
+        window.adopt = real
+        check(f"a window made smaller during its start still opens at {size[0]} px", ok is True, ok)
+        if small:
+            yield 500
+            check("and its toolbar fits", small.slim and small.narrow == (size[0] < 780) and small.address.width() > 100, (small.width(), small.slim, small.narrow, small.address.width()))
+            small.close()
+            yield 200
+    room = w.screen().availableGeometry()
+    fresh = app.open_window()
+    yield 200
+    check("a new window is never larger than the screen", fresh.width() <= room.width() and fresh.height() <= room.height(), (fresh.size(), room))
+    fresh.close()
+    yield 200
 
 sys.exit(drive(steps))
